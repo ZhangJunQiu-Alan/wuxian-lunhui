@@ -110,6 +110,8 @@ func _ready() -> void:
 	_hero_shadow = _contact_shadow(self)
 	hero = Hero3D.new()
 	hero.name = "Hero3D"
+	if player.swordsman_weapon:
+		hero.kit = player.swordsman_weapon.kit_id
 	add_child(hero)
 	hero.light_from(sun)
 	player.died.connect(func() -> void: hero.die(player.death_duration()))

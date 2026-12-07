@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101924">
+  <title>剑士武器 3D 验收</title>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="review.js?v=11" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="#top">诸界余烬<span>武器验收</span></a>
+      <nav class="history-links" aria-label="反馈记录">
+        <a class="quiet-link" href="api/review" download="剑士武器3D-反馈.json">下载反馈</a>
+      </nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">剑士武器 3D · 第 1 版</p>
+        <h1 id="page-title">太刀以外的 10 把武器</h1>
+        <p class="hero-summary">照太刀的做法，在 Blender 里用脚本建模，挂在同样的挂点上。双持的副手拿在左手，长刀和纯阳剑的鞘背在背上，诛仙另外三把浮在背后，纯阳剑腰间挂酒葫芦。每把有一张侧视图（刃口朝下、刀尖朝右）和穿在剑士身上的正、背面截图；最后一项是庭院里逐把出刀的视频。</p>
+        <a class="primary" href="#muramasa">开始验收</a>
+      </div>
+      <figure class="hero-art">
+        <img src="media/zhuxian_身上.webp" alt="剑士拿着诛仙四剑，另外三把浮在背后" width="600" height="364" fetchpriority="high">
+        <figcaption>诛仙四剑 · 正面和背面</figcaption>
+      </figure>
+    </section>
+    <div class="wrap review-shell">
+      <aside class="sidebar" aria-label="验收导航">
+        <p class="eyebrow">验收进度</p>
+        <p id="progress" class="progress" aria-live="polite">加载中</p>
+        <p class="review-history">视频可全屏、拖动进度条慢看。</p>
+        <nav id="sections" aria-label="验收项目"></nav>
+      </aside>
+      <div id="work" class="work"></div>
+    </div>
+  </main>
+  <template id="review-item">
+    <section class="work-item">
+      <header class="item-head">
+        <div><h2></h2><p class="description"></p></div>
+        <span class="item-status"></span>
+      </header>
+      <div class="evidence"></div>
+      <form>
+        <fieldset>
+          <legend>验收结果</legend>
+          <div class="decisions">
+            <label><input type="radio" name="status" value="pending" checked><span>待验收</span></label>
+            <label><input type="radio" name="status" value="approved"><span>通过</span></label>
+            <label><input type="radio" name="status" value="revise"><span>需修改</span></label>
+          </div>
+        </fieldset>
+        <label class="note-label">意见<textarea name="note" rows="3" maxlength="3000" placeholder="需要调整的地方和期望效果"></textarea></label>
+        <div class="form-footer"><button type="submit">保存反馈</button><span class="save-result" role="status"></span></div>
+      </form>
+    </section>
+  </template>
+</body>
+</html>

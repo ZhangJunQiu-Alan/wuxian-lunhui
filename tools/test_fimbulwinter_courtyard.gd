@@ -157,7 +157,35 @@ func _run() -> void:
 	var crown: Vector3 = skeleton.global_transform * skeleton.get_bone_global_rest(skeleton.find_bone("mixamorig_HeadTop_End")).origin
 	var height: float = crown.y - hero.global_position.y
 	_check(absf(height - 1.46) < 0.1, "the 3D swordsman stands about 1.5 world units tall (crown at %.2f)" % height)
+	_check(hero.kit == "katana" and hero.weapons.has("right") and hero.weapons.has("hip"), "the courtyard swordsman holds the katana with its empty saya at the hip")
+	for kit: String in SwordsmanLoadout.KITS:  # 11 把武器都有 3D 模型，挂在对的位置
+		hero.equip(kit)
+		var plan: Dictionary = hero.LOADOUT[kit]
+		var models: Array = []
+		for slot: String in plan:
+			models.append_array(hero.weapons[slot] if slot == "float" else [hero.weapons[slot]])
+		_check(models.size() == (plan.float.size() + plan.size() - 1 if plan.has("float") else plan.size())
+			and models.all(func(m: Node3D) -> bool: return m.find_children("*", "MeshInstance3D", true, false).size() > 0),
+			"the 3D %s weapon models load (%d)" % [kit, models.size()])
+		var right: Vector3 = hero.to_local(hero.weapons.right.global_position)
+		if hero.weapons.has("left"):
+			var left: Vector3 = hero.to_local(hero.weapons.left.global_position)
+			_check(left.x * right.x < 0.0 and absf(left.y - right.y) < 0.25, "the %s off-hand blade sits in the left hand (%.2f vs %.2f)" % [kit, left.x, right.x])
+		if hero.weapons.has("back"):
+			_check(hero.to_local(hero.weapons.back.global_position).z < -0.05, "the %s scabbard hangs behind the back" % kit)
+		if hero.weapons.has("float"):
+			_check(hero.weapons.float.all(func(m: Node3D) -> bool: return hero.to_local(m.global_position).z < -0.1), "the other three %s blades float behind the back" % kit)
+	hero.equip("zhuxian")
+	_room.player.swordsman_weapon._variant = "xian"
+	await process_frame
+	await process_frame
+	_check(hero.weapons.right.get_meta("path", "") == "zhuxian/xian" and hero.weapons.float[0].get_meta("path", "") == "zhuxian/jue",
+		"zhuxian puts the current sword in hand and floats the next three in order")
+	_room.player.swordsman_weapon._variant = ""
+	hero.equip("katana")
 	await _wait(0.25)
+	_check(hero._grip_bones.size() == 15 and skeleton.get_bone_pose_rotation(hero._grip_bones[0]).is_equal_approx(hero._grip_poses[0]),
+		"the sword hand closes its fingers around the grip over the animation")
 	await _capture("courtyard")
 	await _capture_exit("dormant-gate")
 	var entry_camera: Vector3 = _room.stage.camera.position
