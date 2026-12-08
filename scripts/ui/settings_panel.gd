@@ -9,6 +9,8 @@ const PANEL_WIDTH := 560.0
 const GOLD := UiKit.GOLD
 
 var allow_language := true  # 战斗中关掉：局内很多文字是开局时生成的，中途换语言会中英混杂
+var _window_size: OptionButton
+var _fullscreen: CheckButton
 
 
 func _ready() -> void:
@@ -46,9 +48,11 @@ func _ready() -> void:
 
 	box.add_child(UiKit.heading(tr("画面")))
 	grid = _grid(box)
-	_option(grid, tr("窗口大小"), Settings.WINDOW_SIZES.map(func(v: Vector2i) -> String: return "%d × %d" % [v.x, v.y]), Settings.window_size,
+	_window_size = _option(grid, tr("窗口大小"), Settings.WINDOW_SIZES.map(func(v: Vector2i) -> String: return "%d × %d" % [v.x, v.y]), Settings.window_size,
 		func(index: int) -> void: Settings.change("window_size", index))
-	_toggle(grid, tr("全屏"), "fullscreen")
+	_fullscreen = _toggle(grid, tr("全屏"), "fullscreen")
+	_fullscreen.toggled.connect(func(on: bool) -> void: _window_size.disabled = on)
+	_window_size.disabled = Settings.fullscreen  # 全屏时窗口大小不起作用
 	_toggle(grid, tr("垂直同步"), "vsync")
 	_toggle(grid, tr("显示帧率"), "show_fps")
 
@@ -63,6 +67,13 @@ func _ready() -> void:
 
 
 func open() -> void:
+	# 玩家可能用系统的方式退出了全屏（macOS 的绿色按钮），按实际窗口刷新开关
+	if DisplayServer.get_name() != "headless":
+		var actual := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		if actual != Settings.fullscreen:
+			Settings.change("fullscreen", actual)
+	_fullscreen.set_pressed_no_signal(Settings.fullscreen)
+	_window_size.disabled = Settings.fullscreen
 	visible = true
 
 
@@ -108,7 +119,7 @@ func _slider(grid: GridContainer, text: String, key: String) -> void:
 		Settings.change(key, v / 100.0))
 
 
-func _toggle(grid: GridContainer, text: String, key: String) -> void:
+func _toggle(grid: GridContainer, text: String, key: String) -> CheckButton:
 	grid.add_child(_row_label(text))
 	var check := CheckButton.new()
 	check.button_pressed = Settings.get(key)
@@ -117,10 +128,11 @@ func _toggle(grid: GridContainer, text: String, key: String) -> void:
 	check.toggled.connect(func(on: bool) -> void: Settings.change(key, on))
 	grid.add_child(check)
 	grid.add_child(Control.new())  # 占位，保持三列对齐
+	return check
 
 
 ## 下拉选项：items 是显示的文字，selected 是当前选中的序号
-func _option(grid: GridContainer, text: String, items: Array, selected: int, on_select: Callable) -> void:
+func _option(grid: GridContainer, text: String, items: Array, selected: int, on_select: Callable) -> OptionButton:
 	grid.add_child(_row_label(text))
 	var option := OptionButton.new()
 	option.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # 语言名用各自的文字显示
@@ -132,6 +144,7 @@ func _option(grid: GridContainer, text: String, items: Array, selected: int, on_
 	option.item_selected.connect(on_select)
 	grid.add_child(option)
 	grid.add_child(Control.new())
+	return option
 
 
 func _row_label(text: String) -> Label:
