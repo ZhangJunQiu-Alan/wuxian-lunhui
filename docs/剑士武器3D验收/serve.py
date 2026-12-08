@@ -10,7 +10,7 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 SITE = "swordsman-weapons-3d"
-VERSION = 1
+VERSION = 2
 ITEMS = set(re.findall(r'id: "([a-z_]+)"', (ROOT / "review.js").read_text(encoding="utf-8")))  # 项目名单直接从网页里读
 STATES = {"pending", "approved", "revise", "rejected", "A", "B"}
 parser = ArgumentParser()

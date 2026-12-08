@@ -1,88 +1,93 @@
 const items = [
   {
     id: "muramasa", name: "村正",
-    description: "千子村正打刀。刃长 70 cm，反り比太刀浅一点（1.7 cm）。刃文做成互目乱：刃口上一排圆头的起伏。\n· 刀装：铁黑刀镡、黑卷绳下露暗红鲛皮、黑漆鞘，鞘口下有一道红色下绪和一个栗形。\n· 挂法：刀拿右手，空鞘插左腰（和太刀一样）。",
+    description: "新设计「蜈蚣」：\n· 刀镡是一条盘成圈的蜈蚣，腿之间镂空（用设定图左下的正面特写）；柄头是蜈蚣头，挂铁环和红绳；黑皮缠柄，缝里露红鲛皮。\n· 刀身暗色，刃口一排红色刃文。\n· 鞘：暗红木纹，铁鞘口，交叉缠黑绳；鞘尾是一节节的蜈蚣尾，带两根尾须。\n· 挂法：刀拿右手，空鞘插左腰。",
     media: [
-      { title: "村正 · 侧视（刃口朝下）", image: "media/muramasa_侧视.webp", wide: true },
-      { title: "村正 · 剑士身上（左正面、右背面，待机姿势）", image: "media/muramasa_身上.webp", wide: true },
+      { title: "村正 · 设定图（已通过）", image: "media/muramasa_设定图.webp", wide: true },
+      { title: "村正 · 3D 模型（上：侧视；下：整体和近景）", image: "media/muramasa_模型.webp", wide: true },
+      { title: "村正 · 游戏里（左正面、中背面、右握刀的手）", image: "media/muramasa_身上.webp", wide: true },
     ],
   },
   {
     id: "monohoshizao", name: "物干竿",
-    description: "三尺长刀（刃长 91 cm），柄也比太刀长（30 cm）。刃文近乎直刃。\n· 刀装：靛蓝卷绳、白鲛皮、暗铁刀镡，鞘是深褐木色，有两道背负用的绳结。\n· 挂法：刀拿右手，空鞘斜背在背上，鞘口在右肩上方（旧像素版也是背在背上）。",
+    description: "三尺长刀（刃长 91 cm）。\n· 靛蓝卷柄，白鲛皮；铁镡上刻水波和梅枝（用正面特写）。\n· 深褐木鞘，两道蓝色绳结和穗子；柄头、鞘尾刻梅花。\n· 挂法：刀拿右手，空鞘斜背在背上。",
     media: [
-      { title: "物干竿 · 侧视（刃口朝下）", image: "media/monohoshizao_侧视.webp", wide: true },
-      { title: "物干竿 · 剑士身上（左正面、右背面，待机姿势）", image: "media/monohoshizao_身上.webp", wide: true },
+      { title: "物干竿 · 设定图（已通过）", image: "media/monohoshizao_设定图.webp", wide: true },
+      { title: "物干竿 · 3D 模型（上：侧视；下：整体和近景）", image: "media/monohoshizao_模型.webp", wide: true },
+      { title: "物干竿 · 游戏里（左正面、中背面、右握刀的手）", image: "media/monohoshizao_身上.webp", wide: true },
     ],
   },
   {
     id: "duanshui", name: "断水",
-    description: "照越王勾践剑的形制：青铜色剑身，两侧刃先收腰再在近剑尖处放宽，剑身满布黑色菱格暗纹；剑格是蓝绿相间（绿松石和青金石色），剑柄缠深色丝、两道箍，剑首是一圈套一圈的同心圆。\n· 剑鞘：黑漆，中间一道绿松石色箍。\n· 挂法：剑拿右手，空鞘插左腰。",
+    description: "越王勾践剑的形制：青铜剑身满布黑色菱格纹，两侧刃先收腰再放宽。\n· 剑格嵌绿松石和青金石（用特写）；剑首一圈套一圈的同心圆，正对剑首看也是同心圆。\n· 黑漆鞘，裂纹质感，中间一道绿松石箍，鞘口、鞘尾青铜饰。\n· 挂法：剑拿右手，空鞘插左腰。",
     media: [
-      { title: "断水 · 侧视（刃口朝下）", image: "media/duanshui_侧视.webp", wide: true },
-      { title: "断水 · 剑士身上（左正面、右背面，待机姿势）", image: "media/duanshui_身上.webp", wide: true },
+      { title: "断水 · 设定图（已通过）", image: "media/duanshui_设定图.webp", wide: true },
+      { title: "断水 · 3D 模型（上：侧视；下：整体和近景）", image: "media/duanshui_模型.webp", wide: true },
+      { title: "断水 · 游戏里（左正面、中背面、右握刀的手）", image: "media/duanshui_身上.webp", wide: true },
     ],
   },
   {
     id: "higekiri", name: "髭切",
-    description: "平安时代的太刀：刃长 80 cm，弯得深而且弯在靠近刀根处（腰反），刀身从根部往刀尖收窄得厉害，小乱刃文。\n· 刀装：毛拔形太刀的柄和刀身一体打出，银色金属，两侧镂空出细长孔；金色四瓣（葵形）小刀镡；柄头是兜金加一个吊环。\n· 鞘：黑漆太刀鞘，两个金色足金物（带吊环）、金色鞘尾。挂法：刀拿右手，空鞘插左腰。",
+    description: "平安太刀，腰反，刀身往刀尖收窄。\n· 毛拔形镂空银柄（镂空窗是黑的，用柄部特写），金兜金带吊环；金色葵形镡（用正面特写）。\n· 黑漆金莳绘太刀鞘，两个金足金物带吊环，金鞘口和鞘尾。\n· 挂法：刀拿右手，空鞘插左腰。",
     media: [
-      { title: "髭切 · 侧视（刃口朝下）", image: "media/higekiri_侧视.webp", wide: true },
-      { title: "髭切 · 剑士身上（左正面、右背面，待机姿势）", image: "media/higekiri_身上.webp", wide: true },
+      { title: "髭切 · 设定图（已通过）", image: "media/higekiri_设定图.webp", wide: true },
+      { title: "髭切 · 3D 模型（上：侧视；下：整体和近景）", image: "media/higekiri_模型.webp", wide: true },
+      { title: "髭切 · 游戏里（左正面、中背面、右握刀的手）", image: "media/higekiri_身上.webp", wide: true },
     ],
   },
   {
     id: "ganjiang_moye", name: "干将莫邪",
-    description: "《吴越春秋》「阳作龟文，阴作漫理」：\n· 干将（雄剑，右手）：暗钢剑身，两种深浅交错成斜格，当作龟甲纹；金色如意形剑格、深色柄、金色剑首。\n· 莫邪（雌剑，左手）：亮钢剑身，水波一样的斜纹；银色椭圆剑格、白柄、银剑首、白色剑穗。\n· 双持，不带鞘。游戏里莫邪掷出去以后，左手上的莫邪会隐藏，召回后再出现。\n· 左手挂点是把右手挂点按身体中线镜像算出来的。",
+    description: "「阳作龟文，阴作漫理」：\n· 干将（右手）：暗钢剑身龟甲纹，金色如意剑格，黑柄红菱，金剑首。\n· 莫邪（左手）：亮钢剑身水波纹，银色椭圆剑格，白柄，银剑首挂环和白穗。\n· 双持，不带鞘。",
     media: [
-      { title: "干将莫邪 · 侧视（刃口朝下）", image: "media/ganjiang_moye_侧视.webp", wide: true },
-      { title: "干将莫邪 · 剑士身上（左正面、右背面，待机姿势）", image: "media/ganjiang_moye_身上.webp", wide: true },
+      { title: "干将莫邪 · 设定图（已通过）", image: "media/ganjiang_moye_设定图.webp", wide: true },
+      { title: "干将莫邪 · 3D 模型（上：侧视；下：整体和近景）", image: "media/ganjiang_moye_模型.webp", wide: true },
+      { title: "干将莫邪 · 游戏里（左正面、中背面、右握刀的手）", image: "media/ganjiang_moye_身上.webp", wide: true },
     ],
   },
   {
     id: "zhuxian", name: "诛仙四剑",
-    description: "四把剑颜色和像素图标一致：诛（金色、阔身重剑）、戮（血红）、陷（紫色，剑身根部缠一道黄符）、绝（银白、更细更长）。\n· 手里拿当前轮到的那把，另外三把剑尖朝上浮在背后、轻轻起伏；每出一剑，手里的剑和背后的三把一起轮换。\n· 请特别看背后三把的位置和张开的角度：现在左右两把离身体较远，姿势转动时会显得不对称。",
+    description: "四把剑：诛（金，阔身）、戮（红）、陷（紫，剑根缠黄符纸）、绝（银，最细）。\n· 剑格都是如意云纹（用各自的侧视，陷的符纸用右下特写），柄头挂同色穗子。\n· 手里拿当前那把，另外三把剑尖朝上浮在背后。",
     media: [
-      { title: "诛仙四剑 · 侧视（刃口朝下）", image: "media/zhuxian_侧视.webp", wide: true },
-      { title: "诛仙四剑 · 剑士身上（左正面、右背面，待机姿势）", image: "media/zhuxian_身上.webp", wide: true },
+      { title: "诛仙四剑 · 设定图（已通过）", image: "media/zhuxian_设定图.webp", wide: true },
+      { title: "诛仙四剑 · 3D 模型（上：侧视；下：整体和近景）", image: "media/zhuxian_模型.webp", wide: true },
+      { title: "诛仙四剑 · 游戏里（左正面、中背面、右握刀的手）", image: "media/zhuxian_身上.webp", wide: true },
     ],
   },
   {
     id: "qinglong", name: "青龙偃月刀",
-    description: "全长约 2.3 m：长杆暗红漆，三道金箍，杆尾是铜鐏。刀头是新月形阔刃，刀背有一个倒钩；刃根被一个青绿色龙头吞口咬住（金眼、金角、背后有鬃），龙头下挂红缨。\n· 挂法：右手握在杆中段，杆尾垂到脚边。旧像素版平时也是拿在手里，没有背负。",
+    description: "全长约 2.3 m。\n· 偃月刀头锯齿刀背，刃面蓝色云龙纹；铜龙头吞口咬住刃根（用龙头特写），龙头下挂红缨。\n· 红漆长杆，三道金箍，铜镦（用杆尾特写）。\n· 挂法：右手握杆中段。",
     media: [
-      { title: "青龙偃月刀 · 侧视（刃口朝下）", image: "media/qinglong_侧视.webp", wide: true },
-      { title: "青龙偃月刀 · 剑士身上（左正面、右背面，待机姿势）", image: "media/qinglong_身上.webp", wide: true },
+      { title: "青龙偃月刀 · 设定图（已通过）", image: "media/qinglong_设定图.webp", wide: true },
+      { title: "青龙偃月刀 · 3D 模型（上：侧视；下：整体和近景）", image: "media/qinglong_模型.webp", wide: true },
+      { title: "青龙偃月刀 · 游戏里（左正面、中背面、右握刀的手）", image: "media/qinglong_身上.webp", wide: true },
     ],
   },
   {
     id: "excalibur", name: "湖中剑",
-    description: "欧洲十字护手长剑：刃长 80 cm，前七成有血槽，金色十字护手两端有圆球，护手中间有一块凸起；蓝皮缠金丝的柄，圆盘剑首两面嵌蓝宝石。\n· 剑鞘（传说里比剑更珍贵）：蓝皮面，金色鞘口、中箍、鞘尾，镶蓝宝石和一颗红宝石。\n· 挂法：剑拿右手，空鞘插左腰。",
+    description: "十字护手长剑，带血槽。\n· 金色十字护手（用特写），蓝皮缠金丝柄，轮形剑首两面嵌蓝宝石。\n· 蓝皮剑鞘，金鞘口、金鞘尾，镶一颗红宝石。\n· 挂法：剑拿右手，空鞘插左腰。",
     media: [
-      { title: "湖中剑 · 侧视（刃口朝下）", image: "media/excalibur_侧视.webp", wide: true },
-      { title: "湖中剑 · 剑士身上（左正面、右背面，待机姿势）", image: "media/excalibur_身上.webp", wide: true },
+      { title: "湖中剑 · 设定图（已通过）", image: "media/excalibur_设定图.webp", wide: true },
+      { title: "湖中剑 · 3D 模型（上：侧视；下：整体和近景）", image: "media/excalibur_模型.webp", wide: true },
+      { title: "湖中剑 · 游戏里（左正面、中背面、右握刀的手）", image: "media/excalibur_身上.webp", wide: true },
     ],
   },
   {
     id: "riyue", name: "日月双刀",
-    description: "扈三娘的双刀，用日轮和月牙区分：\n· 日刀（右手）：刀身越往前越宽，刀尖上翘；金色日轮形护手（十六道光芒），红柄、金环、红穗。\n· 月刀（左手）：更窄、更弯；银色月牙形护手，深蓝柄、银环、白穗。\n· 双持，不带鞘。",
+    description: "扈三娘的双刀：\n· 日刀（右手）：金色日轮护手（用左下特写），红柄金环红穗，刀身暗色蜂巢纹。\n· 月刀（左手）：银色新月护手（用中间特写），蓝柄银环白穗，刀身水波纹。\n· 日轮、月牙和刀身在同一个平面（照设定图的画法），从刀背方向看只是一条线。\n· 双持，不带鞘。",
     media: [
-      { title: "日月双刀 · 侧视（刃口朝下）", image: "media/riyue_侧视.webp", wide: true },
-      { title: "日月双刀 · 剑士身上（左正面、右背面，待机姿势）", image: "media/riyue_身上.webp", wide: true },
+      { title: "日月双刀 · 设定图（已通过）", image: "media/riyue_设定图.webp", wide: true },
+      { title: "日月双刀 · 3D 模型（上：侧视；下：整体和近景）", image: "media/riyue_模型.webp", wide: true },
+      { title: "日月双刀 · 游戏里（左正面、中背面、右握刀的手）", image: "media/riyue_身上.webp", wide: true },
     ],
   },
   {
     id: "chunyang", name: "纯阳剑",
-    description: "吕洞宾的道家长剑：刃长 72 cm，剑身两面各嵌七颗金星，排成北斗七星；剑格是一个太极圆盘，柄是木色加铜箍，剑首挂黄穗。\n· 剑鞘：深红褐木色加铜饰，背在背上（旧像素版也是背在背上）。\n· 腰间挂一个酒葫芦（左腰），饮酒的动作以后可以用它。",
+    description: "吕洞宾的剑：\n· 太极剑格（用正面特写），红木柄三道铜箍，剑首挂黄穗和珠子；剑身嵌北斗七星。\n· 太极图中间一大块会被柄和剑格前的金箍挡住，所以把整幅太极（连两个鱼眼）压进露在外面的那一圈；剑格前的金箍也比设定图细一点。\n· 红木剑鞘，铜鞘口、鞘尾。\n· 酒葫芦：黄褐色，腰上缠红绳，挂两束红穗。\n· 挂法：剑拿右手，鞘斜背在背上，葫芦挂左腰。",
     media: [
-      { title: "纯阳剑 · 侧视（刃口朝下）", image: "media/chunyang_侧视.webp", wide: true },
-      { title: "纯阳剑 · 剑士身上（左正面、右背面，待机姿势）", image: "media/chunyang_身上.webp", wide: true },
+      { title: "纯阳剑 · 设定图（已通过）", image: "media/chunyang_设定图.webp", wide: true },
+      { title: "纯阳剑 · 3D 模型（上：侧视；下：整体和近景）", image: "media/chunyang_模型.webp", wide: true },
+      { title: "纯阳剑 · 游戏里（左正面、中背面、右握刀的手）", image: "media/chunyang_身上.webp", wide: true },
     ],
-  },
-  {
-    id: "in_game", name: "庭院里逐把出刀",
-    description: "庭院里的游戏镜头，拉近一些。11 把（含太刀）依次换上：站一下、往右走两步、挥两刀、往回走。\n· 这里只换了外观，出招的范围和特效还是太刀的（庭院固定用太刀）。\n· 请看：游戏视角下每把能不能认出来，粗细和长短合不合适。",
-    media: [{ title: "11 把武器在庭院里", video: "media/出刀.mp4", poster: "media/出刀.webp" }],
   },
 ];
 

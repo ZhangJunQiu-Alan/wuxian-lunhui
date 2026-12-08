@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101924">
   <title>剑士武器 3D 验收</title>
   <link rel="stylesheet" href="style.css?v=9">
-  <script src="review.js?v=11" defer></script>
+  <script src="review.js?v=12" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -20,21 +20,21 @@
   <main id="top">
     <section class="hero wrap" aria-labelledby="page-title">
       <div class="hero-copy">
-        <p class="eyebrow">剑士武器 3D · 第 1 版</p>
-        <h1 id="page-title">太刀以外的 10 把武器</h1>
-        <p class="hero-summary">照太刀的做法，在 Blender 里用脚本建模，挂在同样的挂点上。双持的副手拿在左手，长刀和纯阳剑的鞘背在背上，诛仙另外三把浮在背后，纯阳剑腰间挂酒葫芦。每把有一张侧视图（刃口朝下、刀尖朝右）和穿在剑士身上的正、背面截图；最后一项是庭院里逐把出刀的视频。</p>
+        <p class="eyebrow">剑士武器 3D · 第 2 版</p>
+        <h1 id="page-title">照设定图重做的 10 把武器</h1>
+        <p class="hero-summary">第 1 版是用几何体拼的，这一版照验收通过的设定图在 Blender 里描出来：轮廓变成模型，设定图本身就是贴图，特写比侧视清楚的部件（刀镡、剑格、龙头等）用特写。每把有三张图：设定图、3D 模型（侧视和近景）、穿在剑士身上的游戏截图（游戏里是水墨着色，颜色比 Blender 渲染暗）。</p>
         <a class="primary" href="#muramasa">开始验收</a>
       </div>
       <figure class="hero-art">
-        <img src="media/zhuxian_身上.webp" alt="剑士拿着诛仙四剑，另外三把浮在背后" width="600" height="364" fetchpriority="high">
-        <figcaption>诛仙四剑 · 正面和背面</figcaption>
+        <img src="media/muramasa_模型.webp" alt="村正的 3D 模型：侧视和近景" width="600" height="390" fetchpriority="high">
+        <figcaption>村正 · 3D 模型</figcaption>
       </figure>
     </section>
     <div class="wrap review-shell">
       <aside class="sidebar" aria-label="验收导航">
         <p class="eyebrow">验收进度</p>
         <p id="progress" class="progress" aria-live="polite">加载中</p>
-        <p class="review-history">视频可全屏、拖动进度条慢看。</p>
+        <p class="review-history">点图片可以看原图。</p>
         <nav id="sections" aria-label="验收项目"></nav>
       </aside>
       <div id="work" class="work"></div>
