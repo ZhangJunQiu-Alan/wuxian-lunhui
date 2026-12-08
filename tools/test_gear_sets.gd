@@ -1,5 +1,5 @@
 extends SceneTree
-## 装备回归：10 套套装效果的数值、Boss 掉落、存档。
+## 装备回归：10 套套装效果的数值、宝箱掉落、存档。
 ## 用法：godot --headless --path . --log-file /dev/null --script tools/test_gear_sets.gd -- --save-file=user://test_save.json --settings-file=user://test_settings.cfg
 
 var game
@@ -26,7 +26,7 @@ func near(a: float, b: float, tolerance: float = 0.01) -> bool:
 	return absf(a - b) <= tolerance
 
 
-## 穿上一整套（空字符串 = 什么都不穿），重新开一局，停掉刷怪、武器和开局选神
+## 穿上一整套（空字符串 = 什么都不穿），重新开一局，关闭武器自动攻击并收起开局选神面板
 func start(set_id: String) -> void:
 	var save = root.get_node("Save")
 	save.gear = {}
@@ -34,14 +34,19 @@ func start(set_id: String) -> void:
 	save.gear_new = {}
 	save.selected_character = "swordsman"
 	save.swordsman_weapon = "katana"
-	save.selected_level = "midgard"
 	save.meta = {}
 	if set_id != "":
 		for slot in gear_db.SLOTS:
 			save.gear[gear_db.item_id(set_id, slot)] = true
 		save.equip_set(set_id)
 	paused = false
-	change_scene_to_file("res://scenes/main.tscn")
+	if is_instance_valid(current_scene):
+		await process_frame
+		current_scene.queue_free()
+		await process_frame
+	var fixture = load("res://scripts/game.gd").new()
+	root.add_child(fixture)
+	current_scene = fixture
 	await process_frame
 	await process_frame
 	game = current_scene
@@ -58,8 +63,8 @@ func start(set_id: String) -> void:
 ## 一个站着不动、不会打人的敌人
 func dummy(at: Vector2, hp: float = 100000.0, elite: bool = false):
 	game._run_state = game.RunState.PLAYING
-	var enemy = game.spawn_enemy("draugr", at, elite, true)
-	enemy.behavior = "still"
+	var enemy = game.spawn_enemy("draugr", at, elite)
+	enemy.set_physics_process(false)
 	enemy.max_hp = hp
 	enemy.hp = hp
 	return enemy
@@ -93,7 +98,9 @@ func run():
 	var attacker = dummy(player.position + Vector2(60, 0))
 	var bystander = dummy(player.position + Vector2(-90, 0))
 	var far = dummy(player.position + Vector2(300, 0))
+	player.hide()
 	var taken := hit_player(10.0, attacker)
+	check(effects._world.get_child_count() > 0 and not effects._world.get_child(0).is_visible_in_tree(), "庭院隐藏地面反刺特效")
 	check(near(taken, 10.0), "荆棘反刺：自己照常掉血")
 	check(near(attacker.max_hp - attacker.hp, 10.0 * 3.0 + player.weapon_damage()), "荆棘反刺：攻击者受到 伤害×3 + 武器伤害（实际 %.1f）" % (attacker.max_hp - attacker.hp))
 	check(bystander._knockback.length() > 0.0 and near(bystander.hp, bystander.max_hp), "荆棘反刺：120 像素内的敌人被推开但不掉血")
@@ -136,9 +143,11 @@ func run():
 	check(effects._scale_time > 19.0 and near(hit_player(10.0), 10.0), "龙血：挡下后重新计时")
 
 	await start("yellowwind")
+	player.hide()
 	effects._process(5.1)
 	check(effects._storms.size() == 1, "三昧神风：5 秒卷起一道沙尘暴")
 	var storm = effects._storms[0]
+	check(not storm.is_visible_in_tree(), "庭院隐藏沙尘暴贴图")
 	check(storm.position.distance_to(player.position) <= 301.0, "三昧神风：出现在身边 300 像素内")
 	foe = dummy(storm.position)
 	await process_frame
@@ -186,6 +195,8 @@ func run():
 	ult.free()
 
 	await start("valhalla")
+	player.hide()
+	check(not effects._guardian.is_visible_in_tree(), "庭院隐藏英灵分身贴图")
 	check(is_instance_valid(effects._guardian), "英灵分身：常驻 1 个")
 	foe = dummy(player.position + Vector2(120, 0))
 	var outside = dummy(player.position + Vector2(500, 0))
@@ -201,12 +212,12 @@ func run():
 	check(near(player.weapon_cooldown(), base / 1.5, 0.001), "狂暴：损失 50% 生命，出手速度 +50%")
 	player.hp = player.max_hp
 
-	# Boss 掉落和存档
+	# 宝箱掉落和存档
 	await start("")
 	var save = root.get_node("Save")
 	game._drop_gear(Vector2.ZERO)
 	game._drop_gear(Vector2.ZERO)
-	check(game.loot.size() == 2 and game.loot[0] != game.loot[1], "掉落：每个 Boss 掉一件，不重复")
+	check(game.loot.size() == 2 and game.loot[0] != game.loot[1], "掉落：每个宝箱掉一件，不重复")
 	check(gear_db.items_of_level("midgard").has(game.loot[0]), "掉落：只掉这一关的套装")
 	var result: Dictionary = game._finish_run(false)
 	check(result.loot.size() == 2 and save.gear.has(game.loot[0]) and save.gear_new.has(game.loot[0]), "掉落：结算时收进行囊并标成新装备")
@@ -239,4 +250,5 @@ func run():
 		audio._streams.clear()
 		audio.free()
 		audio_script._instance = null
+	await create_timer(0.2).timeout
 	quit(1 if failures.size() > 0 else 0)

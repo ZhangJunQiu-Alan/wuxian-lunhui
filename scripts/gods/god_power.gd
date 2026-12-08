@@ -132,7 +132,7 @@ func farthest_enemy(from: Vector2, max_dist: float) -> Enemy:
 	return best
 
 
-## 血量最高的敌人（精英、Boss 优先）
+## 范围内当前血量最高的敌人
 func strongest_enemy(from: Vector2, max_dist: float) -> Enemy:
 	var best: Enemy = null
 	for enemy in Enemy.query_radius(from, max_dist):
@@ -231,7 +231,7 @@ func drop_heal(pos: Vector2, heal: float, kind: String) -> void:
 func summon_einherjar(life: float, power: float, tint: Color = Color.WHITE) -> Einherjar:
 	var ally := Einherjar.new()
 	ally.player = player
-	ally.power = power * game().enemy_hp_scale()
+	ally.power = power
 	ally.life = life
 	ally.modulate = tint
 	ally.position = player.global_position + Vector2.from_angle(randf() * TAU) * 40.0

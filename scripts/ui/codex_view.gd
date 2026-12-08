@@ -212,17 +212,17 @@ func _sections(category: String) -> Array:
 			for level: String in CodexDB.ENEMIES:
 				var items := []
 				for row: Array in CodexDB.ENEMIES[level]:
-					var data: Dictionary = EnemyDB.ALL[row[0]]
-					items.append(_item(category, row[0], tr(data.name), tr(LevelDB.PLACES[level]), tr(row[1]), tr(row[2]),
-						"res://assets/sprites/enemies/" + row[0], data.color, "还没有遇到过。"))
-				sections.append({"title": tr(LevelDB.NAMES[level]), "items": items})
+					var data: Dictionary = EnemyDB.ALL.get(row[0], {})
+					items.append(_item(category, row[0], tr(row[1]), tr(Chapters.PLACES[level]), tr(row[2]), tr(row[3]),
+						"res://assets/sprites/enemies/" + row[0] if not data.is_empty() else "", data.get("color", DIM), "还没有遇到过。"))
+				sections.append({"title": tr(Chapters.NAMES[level]), "items": items})
 		"bosses":
 			for level: String in CodexDB.BOSSES:
 				var items := []
 				for row: Array in CodexDB.BOSSES[level]:
 					items.append(_item(category, row[0], tr(row[1]), tr(row[2]), tr(row[3]), tr(row[4]),
-						"res://assets/sprites/bosses/" + (row[5] if row.size() > 5 else row[0]), Color(1.0, 0.45, 0.4), "还没有遇到过。"))
-				sections.append({"title": tr(LevelDB.NAMES[level]), "items": items})
+						"", Color(1.0, 0.45, 0.4), "还没有遇到过。"))
+				sections.append({"title": tr(Chapters.NAMES[level]), "items": items})
 		"upgrades":
 			for id: String in CharacterDB.ALL:
 				var weapon := tr("基础武器 · %s") % tr(CharacterDB.ALL[id].weapon)

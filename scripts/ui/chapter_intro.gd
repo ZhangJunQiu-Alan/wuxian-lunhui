@@ -5,7 +5,7 @@ signal sequence_finished(level: String, skipped: bool)
 
 const ROOT := "res://assets/cinematics/norse/"
 const DATA := ROOT + "sequences.json"
-const BATTLE := "res://scenes/main.tscn"
+const BATTLE := "res://scenes/fimbulwinter_courtyard.tscn"
 const HUB := "res://scenes/hub.tscn"
 const SCENE := "res://scenes/chapter_intro.tscn"
 const CANVAS := Vector2(1280, 720)
@@ -43,7 +43,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if level_id.is_empty():
-		level_id = _requested_level if not _requested_level.is_empty() else LevelDB.selected()
+		level_id = _requested_level if not _requested_level.is_empty() else "midgard"
 		replay_only = _requested_replay
 	_requested_level = ""
 	_requested_replay = false
@@ -185,6 +185,9 @@ func _finish(skipped: bool) -> void:
 	if _exporting:
 		get_tree().quit()
 	else:
+		if not replay_only and not Save.seen_intros.has(level_id):
+			Save.seen_intros.append(level_id)
+			Save.save_game()
 		get_tree().change_scene_to_file.call_deferred(HUB if replay_only else BATTLE)
 
 

@@ -89,8 +89,7 @@ func _tick_nets(delta: float) -> void:
 ## 网落地：把网里的敌人往中心拉
 func _pull(center: Vector2, radius: float) -> void:
 	for enemy in enemies_in_radius(center, radius):
-		if not enemy is Boss:
-			enemy._knockback += (center - enemy.global_position) * PULL
+		enemy._knockback += (center - enemy.global_position) * PULL
 
 
 ## 收网：伤害、溺水、定住；然后按质变留下漩涡或金网
@@ -129,8 +128,6 @@ func _whirl(center: Vector2, radius: float) -> void:
 
 
 func on_enemy_died(enemy: Enemy) -> void:
-	if enemy is Boss:
-		return
 	if path == "ran_andvari" and enemy.has_status("andvari"):
 		drop_xp(enemy.global_position, enemy.xp_value)
 		if awakened and randf() < 0.03:
@@ -181,7 +178,7 @@ func _tick_waves(delta: float) -> void:
 		w.flown += step
 		var side: Vector2 = w.dir.orthogonal()
 		for enemy in enemies_on_line(w.pos - side * half, w.pos + side * half, 30.0):
-			if not enemy is Boss and not w.carried.has(enemy):
+			if not w.carried.has(enemy):
 				w.carried[enemy] = (enemy.global_position - w.pos).dot(side)
 		for enemy in w.carried.keys():
 			if is_instance_valid(enemy) and not enemy._dead:

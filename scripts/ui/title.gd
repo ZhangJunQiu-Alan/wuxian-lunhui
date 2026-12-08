@@ -114,7 +114,7 @@ func _build_menu() -> void:
 	_menu.custom_minimum_size = Vector2(288, 0)
 	_menu.add_theme_constant_override("separation", 8)
 	_content.add_child(_menu)
-	var entries := [[tr("开始游戏"), _start], [tr("芬布尔之冬 · 冻石庭院"), _open_courtyard], [tr("图鉴"), _open_codex], [tr("设置"), _open_settings],
+	var entries := [[tr("开始游戏"), _start], [tr("图鉴"), _open_codex], [tr("设置"), _open_settings],
 		[tr("制作人员"), _open_credits], [tr("退出游戏"), func() -> void: get_tree().quit()]]
 	for i in entries.size():
 		var button := Button.new()
@@ -176,7 +176,7 @@ func _set_menu_active(active: bool) -> void:
 
 
 func _restore_focus() -> void:
-	if is_instance_valid(_overlay) or _settings.visible:
+	if not is_inside_tree() or is_instance_valid(_overlay) or _settings.visible:
 		return
 	_buttons[_selected].grab_focus()
 
@@ -188,10 +188,6 @@ func _open_settings() -> void:
 
 func _start() -> void:
 	get_tree().change_scene_to_file(HUB_SCENE)
-
-
-func _open_courtyard() -> void:
-	get_tree().change_scene_to_file("res://scenes/fimbulwinter_courtyard.tscn")
 
 
 func _open_codex() -> void:

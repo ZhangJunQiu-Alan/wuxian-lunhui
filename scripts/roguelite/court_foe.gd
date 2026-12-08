@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _caster(dir, dist, delta)
 	position += velocity * delta + _knockback * delta + _separation()
 	_knockback *= exp(-KNOCKBACK_DECAY * delta)
-	position = MapLayer.push_out(Game.clamp_to_map(position, radius), radius)
+	position = RoomCollision.push_out(Game.clamp_to_map(position, radius), radius)
 
 
 # ———— 尸鬼 ————
@@ -176,7 +176,7 @@ func _strike_move() -> void:
 				target.take_damage(contact_damage, self)
 		"bolt":
 			var shot := EnemyProjectile.spawn(get_parent(), global_position, aim, projectile_damage)
-			shot.speed = (projectile_speed if projectile_speed > 0.0 else shot.speed) * BOLT_SPEED
+			shot.speed = shot.speed * BOLT_SPEED
 			Audio.sfx("ice_shot", -4.0)
 		"spike":
 			spike_cast.emit(at, SPIKE_RADIUS, SPIKE_DELAY, projectile_damage)
@@ -236,6 +236,6 @@ func _escape(away: Vector2) -> Vector2:
 	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
 		var direction := away.rotated(turn)
 		var end := global_position + direction * DRIFT_DISTANCE
-		if MapLayer.push_out(Game.clamp_to_map(end, radius), radius).distance_to(end) < 30.0:
+		if RoomCollision.push_out(Game.clamp_to_map(end, radius), radius).distance_to(end) < 30.0:
 			return direction
 	return away

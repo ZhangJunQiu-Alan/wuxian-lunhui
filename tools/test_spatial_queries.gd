@@ -41,7 +41,7 @@ func _line(a: Vector2,b: Vector2,width: float) -> Array:
 
 func _run() -> void:
  _enemy_script=load("res://scripts/entities/enemy.gd")
- var output := ""
+ var output := "user://room_test_reports"
  for arg in OS.get_cmdline_user_args():
   if arg.begins_with("--output="): output=arg.trim_prefix("--output=")
  if output.is_empty(): quit(2); return

@@ -83,9 +83,9 @@ func _ready() -> void:
 	var perimeter := Layout.boundary_anchors(ruins)
 	(player as FimbulwinterPlayer).perimeter = perimeter
 	for anchor in perimeter:
-		MapLayer.add_obstacle(Vector2(anchor.x, anchor.y + MapLayer.FOOT), anchor.z)
+		RoomCollision.add_obstacle(Vector2(anchor.x, anchor.y + RoomCollision.FOOT), anchor.z)
 	for cover in Layout.COVERS:
-		MapLayer.add_obstacle(cover.foot + Vector2(0, MapLayer.FOOT), cover.radius)
+		RoomCollision.add_obstacle(cover.foot + Vector2(0, RoomCollision.FOOT), cover.radius)
 	shutter = ruins.find_child("GateShutter*", true, false) as Node3D
 	entrance_shutter = ruins.find_child("EntranceShutter*", true, false) as Node3D
 	_dormant_gate = ruins.find_child("DormantGate*", true, false) as Node3D
@@ -114,7 +114,9 @@ func _ready() -> void:
 		hero.kit = player.swordsman_weapon.kit_id
 	add_child(hero)
 	hero.light_from(sun)
-	player.died.connect(func() -> void: hero.die(player.death_duration()))
+	player.died.connect(func() -> void:
+		if player.is_dead:
+			hero.die(player.death_duration()))
 	player.struck.connect(_on_struck)
 	_player_hp = player.hp
 	player.hp_changed.connect(_on_player_hp)
@@ -197,7 +199,7 @@ func _foe_fell(enemy: Enemy) -> void:
 		if is_instance_valid(model):  # 砍死时尸体被击飞 1–1.5 m（不穿墙）
 			var away := player.global_position.direction_to(enemy.global_position)
 			var landing := enemy.global_position + away * randf_range(100.0, 150.0)
-			landing = MapLayer.push_out(Game.clamp_to_map(landing, enemy.radius), enemy.radius)
+			landing = RoomCollision.push_out(Game.clamp_to_map(landing, enemy.radius), enemy.radius)
 			model.die(away, world_at(landing))
 
 

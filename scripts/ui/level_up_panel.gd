@@ -80,10 +80,14 @@ func _ready() -> void:
 
 
 ## entry 是 game.gd 里的一次奖励：kind = level / god / path / awaken / fusion
+static func can_reroll(player: Player, entry: Dictionary) -> bool:
+	return player.rerolls > 0 and not entry.has("fixed_offers") and entry.kind in ["level", "god"]
+
+
 func open(offers: Array[Dictionary], player: Player, entry: Dictionary) -> void:
 	_offers = offers
 	_title.text = _title_for(entry, player)
-	_reroll.visible = player.rerolls > 0 and ["level", "god"].has(entry.kind)
+	_reroll.visible = can_reroll(player, entry)
 	_reroll.text = tr("重抽选项（剩余 %d 次）  [R]") % player.rerolls
 	for child in _cards.get_children():
 		_cards.remove_child(child)

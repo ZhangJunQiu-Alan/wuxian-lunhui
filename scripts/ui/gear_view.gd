@@ -178,7 +178,7 @@ func _refresh_worn() -> void:
 		return
 	if closest != "":
 		_set_box.add_child(_set_line(closest, "%s  %d / %d" % [tr(GearDB.SETS[closest].name), GearDB.worn_count(closest), GearDB.SET_SIZE], UiKit.DIM))
-	_set_box.add_child(UiKit.body(tr("穿齐同一套的 4 件防具，触发套装效果。") if closest != "" else tr("还没有穿任何防具。击败 Boss 会掉落所在关卡的套装部件。"), 12, UiKit.DIM))
+	_set_box.add_child(UiKit.body(tr("穿齐同一套的 4 件防具，触发套装效果。") if closest != "" else tr("还没有穿任何防具。清房宝箱可获得本关的套装部件。"), 12, UiKit.DIM))
 
 
 func _set_line(set_id: String, text: String, color: Color) -> Control:
@@ -267,9 +267,9 @@ func _rebuild_bag() -> void:
 	if _filter == "weapon":
 		return
 
-	for i in LevelDB.ORDER.size():
-		var level: String = LevelDB.ORDER[i]
-		_list.add_child(UiKit.heading(tr("第 %d 关 · %s") % [i + 1, tr(LevelDB.NAMES[level])]))
+	for i in Chapters.ORDER.size():
+		var level: String = Chapters.ORDER[i]
+		_list.add_child(UiKit.heading(tr("第 %d 关 · %s") % [i + 1, tr(Chapters.NAMES[level])]))
 		if _filter == "all":
 			for set_id in GearDB.sets_of_level(level):
 				_list.add_child(_make_set_row(set_id))
@@ -448,9 +448,9 @@ func _refresh_detail() -> void:
 	var set_id := GearDB.set_of(_selected)
 	var info: Dictionary = GearDB.SETS[set_id]
 	var piece := GearDB.piece(_selected)
-	var level_index := LevelDB.ORDER.find(info.level) + 1
+	var level_index := Chapters.ORDER.find(info.level) + 1
 	title.add_child(UiKit.label("%s · %s" % [tr(GearDB.SLOT_NAMES[GearDB.slot_of(_selected)]), tr(info.name)], 13, UiKit.DIM))
-	title.add_child(UiKit.label(tr("第 %d 关 · %s 掉落") % [level_index, tr(LevelDB.NAMES[info.level])], 12, UiKit.DIM))
+	title.add_child(UiKit.label(tr("第 %d 关 · %s 掉落") % [level_index, tr(Chapters.NAMES[info.level])], 12, UiKit.DIM))
 	_detail.add_child(UiKit.rule())
 	_detail.add_child(UiKit.body(tr(piece.desc), 13, UiKit.IVORY))
 
@@ -479,7 +479,7 @@ func _refresh_detail() -> void:
 	_detail.add_child(UiKit.rich(tr(info.lore), 13, UiKit.DIM))
 
 	if not owned:
-		_action.text = tr("未获得 · 击败第 %d 关的 Boss 掉落") % level_index
+		_action.text = tr("未获得 · 第 %d 关的清房宝箱掉落") % level_index
 		_action.disabled = true
 	else:
 		_action.text = tr("卸下") if _worn(_selected) else tr("穿上")

@@ -1,4 +1,8 @@
-extends "res://tools/acceptance_vigrid_visual.gd"
+extends "res://tools/room_test_fixture.gd"
+
+var _out := ""
+var _shots := []
+var _size := Vector2i(1280, 720)
 
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -9,9 +13,8 @@ func _run() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(_out)
 	save.reset()
-	save.cleared_levels.assign(["midgard","helheim"])
-	save.selected_level="vigrid"
-	await _resize(Vector2i(1280,720))
+	root.size = _size
+	AudioServer.set_bus_mute(0,true)
 	await _fixture()
 	_player.add_god("baldr")
 	var light=_player.gods.baldr
@@ -61,7 +64,6 @@ func _run() -> void:
 		audio._streams.clear()
 		audio.free()
 		audio_script._instance=null
-	load("res://scripts/world/vigrid_map.gd").fire_material=null
 	await process_frame
 	OS.delay_msec(200)
 	print("GOD_FX_REVIEW_DONE ",_shots.size()," captures")
@@ -76,9 +78,9 @@ func _fixture() -> void:
 	_player.cooldown_mult=1.0
 	_player.god_cooldown_mult=1.0
 	_player.damage_mult=1.0
-	_teleport(Vector2.ZERO)
+	_player.position = Vector2.ZERO
 	for i in 80:
-		var enemy=_game.spawn_enemy("dead",Vector2(130+(i%10)*38,-150+(i/10)*40))
+		var enemy=_game.spawn_enemy("draugr",Vector2(130+(i%10)*38,-150+(i/10)*40))
 		enemy.hp=100000
 		enemy.max_hp=100000
 
@@ -87,3 +89,10 @@ func _settle_hits() -> void:
 	for enemy in get_nodes_in_group("enemies"):
 		enemy._flash_time=0.0
 		enemy.queue_redraw()
+
+func _shot(name: String, note: String) -> void:
+	await process_frame
+	RenderingServer.force_draw()
+	var status := root.get_texture().get_image().save_png(_out.path_join(name+".png"))
+	_shots.append({"file":name+".png","ok":status==OK,"window":[_size.x,_size.y],"note":note,"forced_render":true})
+	print("SHOT ",name," ",status)

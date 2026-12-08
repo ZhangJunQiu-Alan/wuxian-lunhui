@@ -8,7 +8,6 @@ var capture_dir := ""
 var game: Node
 var player
 var weapon
-var levels: Array
 var kits: Dictionary
 
 
@@ -38,7 +37,6 @@ func run() -> void:
 	legacy.close()
 	save.load_game()
 	check(save.swordsman_weapon == "katana", "legacy saves default to katana")
-	levels = load("res://scripts/data/level_db.gd").ORDER
 	kits = load("res://scripts/weapons/swordsman_loadout.gd").KITS
 	var hub: Control = load("res://scenes/hub.tscn").instantiate()
 	root.add_child(hub)
@@ -62,49 +60,44 @@ func run() -> void:
 	check(root.get_visible_rect().encloses(hub._start.get_global_rect()), "battle button fits the hub viewport")
 	await capture("hub")
 	hub.free()
-	save.cleared_levels.assign(levels)
-	for level: String in levels:
-		save.selected_level = level
-		for kit: String in kits:
-			save.swordsman_weapon = kit
-			await enter_level()
-			check(game.level_id == level, "loaded the requested map: " + level)
-			check(weapon != null and weapon.kit_id == kit, level + " equipped " + kit)
-			if not weapon:
-				quit(1)
-				return
-			await settle()
-			for side in [-1.0, 1.0]:
-				player.facing = Vector2(side, 0)
-				var body: AnimatedSprite2D = weapon.art.body
-				body.flip_h = side < 0.0
-				weapon.sync_art()
-				check(is_equal_approx(weapon.art.scale.x, side), level + " mirrored " + kit)
-				if kit in WAIST:
-					var mouth: Vector2 = weapon.art.socket_world("mouth_of_sheath")
-					var image: Sprite2D = weapon.art._parts[0]
-					check(image.texture.resource_path.ends_with("_stow.png"), kit + " stowed texture")
-					check(is_equal_approx(image.global_position.x, mouth.x), kit + " sheath and mount share anchor")
-					player.play_attack(Vector2(side, 0))
-					for i in 6:
-						body.frame = i
-						weapon.sync_art()
-						check(image.texture.resource_path.ends_with("_sheath.png" if i in [1, 2, 3, 4] else "_stow.png"), kit + " sheath frame " + str(i))
-						if i in [1, 2, 3, 4]:
-							check(weapon.art._used >= 2, kit + " drawn blade beside empty sheath")
-					if side > 0 and not capture_dir.is_empty():
-						body.pause()
-						body.frame = 2
-						weapon.sync_art()
-						await capture(level + "_" + kit + "_drawn")
-						body.play()
-					player._attack_time = 0.0
-					body.play(&"idle")
-			if not capture_dir.is_empty():
-				await capture(level + "_" + kit + "_idle")
-			if level == levels[0]:
-				await exercise(kit)
-			await leave_level()
+	for kit: String in kits:
+		save.swordsman_weapon = kit
+		await enter_level()
+		check(weapon != null and weapon.kit_id == kit, "equipped " + kit)
+		if not weapon:
+			quit(1)
+			return
+		await settle()
+		for side in [-1.0, 1.0]:
+			player.facing = Vector2(side, 0)
+			var body: AnimatedSprite2D = weapon.art.body
+			body.flip_h = side < 0.0
+			weapon.sync_art()
+			check(is_equal_approx(weapon.art.scale.x, side), "mirrored " + kit)
+			if kit in WAIST:
+				var mouth: Vector2 = weapon.art.socket_world("mouth_of_sheath")
+				var image: Sprite2D = weapon.art._parts[0]
+				check(image.texture.resource_path.ends_with("_stow.png"), kit + " stowed texture")
+				check(is_equal_approx(image.global_position.x, mouth.x), kit + " sheath and mount share anchor")
+				player.play_attack(Vector2(side, 0))
+				for i in 6:
+					body.frame = i
+					weapon.sync_art()
+					check(image.texture.resource_path.ends_with("_sheath.png" if i in [1, 2, 3, 4] else "_stow.png"), kit + " sheath frame " + str(i))
+					if i in [1, 2, 3, 4]:
+						check(weapon.art._used >= 2, kit + " drawn blade beside empty sheath")
+				if side > 0 and not capture_dir.is_empty():
+					body.pause()
+					body.frame = 2
+					weapon.sync_art()
+					await capture(kit + "_drawn")
+					body.play()
+				player._attack_time = 0.0
+				body.play(&"idle")
+		if not capture_dir.is_empty():
+			await capture(kit + "_idle")
+		await exercise(kit)
+		await leave_level()
 	var audio_script = load("res://scripts/core/audio.gd")
 	var audio = audio_script._instance
 	if is_instance_valid(audio):
@@ -122,7 +115,7 @@ func run() -> void:
 
 
 func enter_level() -> void:
-	game = load("res://scenes/main.tscn").instantiate()
+	game = load("res://scripts/game.gd").new()
 	root.add_child(game)
 	current_scene = game
 	game.set_process(false)

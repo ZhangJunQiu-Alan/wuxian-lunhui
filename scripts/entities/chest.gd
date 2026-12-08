@@ -1,6 +1,5 @@
 class_name Chest
 extends Node2D
-## 宝箱：Boss 掉落，玩家碰到后打开（打开的样子留一会儿再消失），获得一次额外的升级选择
 
 signal opened
 

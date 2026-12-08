@@ -134,6 +134,7 @@ func _run() -> void:
 	root.get_node("Settings").language = "zh"
 	root.get_node("Settings")._apply_language()
 	seed(7103)
+	root.get_node("Save").reset()
 	change_scene_to_file(SCENE)
 	await process_frame
 	await process_frame
@@ -189,7 +190,7 @@ func _run() -> void:
 	await _capture("courtyard")
 	await _capture_exit("dormant-gate")
 	var entry_camera: Vector3 = _room.stage.camera.position
-	var collision_grid: GDScript = load("res://scripts/world/map_layer.gd")
+	var collision_grid: GDScript = load("res://scripts/roguelite/room_collision.gd")
 	await _advance(_room.APPROACH_TRIGGER + 9.0, 300)
 	_check(_hero_ran, "the 3D swordsman plays its run while moving")
 	_check(_room.phase == _room.Phase.APPROACH_FIGHT and get_node_count_in_group("enemies") == 3, "three ordinary foes appear along the snowcliff approach")
@@ -443,6 +444,11 @@ func _run() -> void:
 		"restart resets the encounter (phase %s, kills %s, shutter %s, paused %s)" %
 		[_room.phase, _room.kills, _room.stage.shutter.visible, paused])
 	_check(not _room.stage.entrance_sealed and not _room.stage.portal_ready, "restart resets both gate states")
+	_room.player.revives = 1
+	_room.player.take_damage(1000.0)
+	_check(not _room.player.is_dead and not _room.stage.hero.dead and _room.player.revives == 0,
+		"revival keeps the 3D swordsman out of the death animation")
+	_room.player._invincible_time = 0.0
 	_room.player.take_damage(1000.0)
 	await _wait(_room.player.death_duration() + 0.55)
 	_check(paused and _room.player.is_dead and _room._run_state == _room.RunState.ENDED, "defeat leaves the room restartable")

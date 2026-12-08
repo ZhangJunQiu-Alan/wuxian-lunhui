@@ -1,4 +1,4 @@
-extends "res://tools/test_vigrid.gd"
+extends "res://tools/room_test_fixture.gd"
 
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -7,10 +7,7 @@ func _run() -> void:
 	if save.path==save.DEFAULT_PATH or _output.is_empty():
 		quit(2)
 		return
-	_boss_db=load("res://scripts/data/boss_db.gd")
 	save.reset()
-	save.cleared_levels.assign(["midgard","helheim"])
-	save.selected_level="vigrid"
 	AudioServer.set_bus_mute(0,true)
 	_begin("daylight fire/rest cadence and no hidden damage")
 	var phases:=[]
@@ -25,7 +22,7 @@ func _run() -> void:
 		_player.gods.baldr=power
 		power.path="baldr_daylight"
 		power.stats={"baldr_prism":3,"baldr_afterglow":3.0}
-		var target=_game.spawn_enemy("dead",Vector2.ZERO)
+		var target=_game.spawn_enemy("draugr",Vector2.ZERO)
 		target.hp=100000
 		target.max_hp=100000
 		target.crit_chance=0
@@ -62,9 +59,9 @@ func _run() -> void:
 	_player.gods.odin=power
 	power.path="odin_nights"
 	power.stats={"odin_resonance":300.0}
-	var source=_game.spawn_enemy("dead",Vector2.ZERO)
+	var source=_game.spawn_enemy("draugr",Vector2.ZERO)
 	source.hp=100000
-	var far=_game.spawn_enemy("dead",Vector2(250,0))
+	var far=_game.spawn_enemy("draugr",Vector2(250,0))
 	far.hp=100000
 	var before: float=far.hp
 	for i in 60: power.detonate(source)
@@ -84,8 +81,6 @@ func _run() -> void:
 	laser.path="baldr_daylight"
 	laser._pillars_active=false
 	laser._pillar_remaining=2.0
-	_game._spawn_timer=1.0e9
-	_game._next_boss=3
 	_game.process_mode=Node.PROCESS_MODE_INHERIT
 	_game.pause_menu.open()
 	var state: Array=[laser._pillar_angle,laser._pillar_remaining]

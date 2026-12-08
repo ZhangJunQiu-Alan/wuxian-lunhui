@@ -1,13 +1,8 @@
 extends Control
-## 主神空间：局外大厅。流程是两步——
-##   第一步「整备」：选化身、整理装备、买永久强化、看图鉴，然后点「开始游戏」
-##   第二步「选择关卡」：三张关卡卡片里选一关，点「进入」开打；Esc 或「返回」回到第一步
 ## 样式都来自 UiKit（像素复古）；「装备」页是 GearView，「图鉴」页是 CodexView
 
-const BATTLE_SCENE := "res://scenes/main.tscn"
 const TITLE_SCENE := "res://scenes/title.tscn"
 const ART_DIR := "res://assets/sprites/cards/"  # 角色插画和升级卡共用（<角色 id>.png）
-const BOSS_DIR := "res://assets/sprites/bosses/"
 const FACE_REGION := Rect2(120, 40, 480, 480)    # 头像从插画里裁出的区域（头和肩膀）
 const MOTE_COUNT := 40
 const CHECKER := 32.0  # 背景棋盘格的大小
@@ -16,19 +11,12 @@ const TAB_GEAR := 1
 var _points_label: Label
 var _stats_label: Label
 var _cards := {}  # 强化 id -> {panel, pips, level, button}
-var _level_cards := {}  # 关卡 id -> {panel, button, state, drops}
 var _subtitle: Label
 var _start: Button
 var _start_title: Label
 var _start_detail: Label
-var _back: Button
-var _links: Control
-var _nav: Control
-var _step_title: Label
 var _settings: SettingsPanel
 var _tabs: TabContainer
-var _stage: Control      # 第二步「选择关卡」的页面
-var _picking_level := false
 var _tab_buttons: Array[Button] = []
 var _gear: GearView
 var _gear_dot: Control
@@ -79,15 +67,6 @@ func _ready() -> void:
 	_tabs.tab_changed.connect(func(_index: int) -> void: _style_tabs())
 	_style_tabs()
 
-	var levels := HBoxContainer.new()  # 第二步：选择关卡
-	_stage = levels
-	levels.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	levels.add_theme_constant_override("separation", 18)
-	levels.visible = false
-	root.add_child(levels)
-	for i in LevelDB.ORDER.size():
-		levels.add_child(_make_level_card(LevelDB.ORDER[i], i))
-
 	root.add_child(UiKit.rule())
 	root.add_child(_make_footer())
 
@@ -103,7 +82,6 @@ func _ready() -> void:
 	_refresh()
 
 
-## 顶部：左边标题，中间分页（第二步时换成「选择关卡」），右边奖励点
 func _make_header() -> Control:
 	var header := Control.new()
 	header.custom_minimum_size = Vector2(0, 58)
@@ -126,7 +104,6 @@ func _make_header() -> Control:
 	var middle := VBoxContainer.new()
 	center.add_child(middle)
 	var nav := HBoxContainer.new()
-	_nav = nav
 	nav.add_theme_constant_override("separation", 10)
 	middle.add_child(nav)
 	for page_name in [tr("化身"), tr("装备"), tr("永久强化"), tr("图鉴")]:
@@ -141,9 +118,6 @@ func _make_header() -> Control:
 	dot.square = true
 	dot.position = Vector2(96, 4)
 	_tab_buttons[TAB_GEAR].add_child(dot)
-	_step_title = UiKit.label(tr("选择关卡"), 26, UiKit.IVORY, HORIZONTAL_ALIGNMENT_CENTER)
-	_step_title.visible = false
-	middle.add_child(_step_title)
 
 	var money := HBoxContainer.new()
 	money.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -159,12 +133,10 @@ func _make_header() -> Control:
 	return header
 
 
-## 底部：左边是战绩和链接（第二步时换成「返回」），右边是「开始游戏」/「进入」
 func _make_footer() -> Control:
 	var footer := HBoxContainer.new()
 	footer.custom_minimum_size = Vector2(0, 66)
 	var left := VBoxContainer.new()
-	_links = left
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.add_theme_constant_override("separation", 6)
 	footer.add_child(left)
@@ -176,13 +148,24 @@ func _make_footer() -> Control:
 	links.add_child(UiKit.link(tr("设置  [Esc]"), func() -> void: _settings.open()))
 	links.add_child(UiKit.link(tr("返回标题"), func() -> void: get_tree().change_scene_to_file(TITLE_SCENE)))
 	links.add_child(UiKit.link(tr("退出游戏"), func() -> void: get_tree().quit()))
+	var replay := MenuButton.new()
+	replay.text = tr("回看剧情")
+	UiKit.style_link(replay)
+	for chapter: String in Chapters.ORDER:
+		var index := replay.get_popup().item_count
+		replay.get_popup().add_item(tr(Chapters.NAMES[chapter]), index)
+	replay.about_to_popup.connect(func() -> void:
+		for index in Chapters.ORDER.size():
+			replay.get_popup().set_item_disabled(index, not Save.replay_chapters.has(Chapters.ORDER[index])))
+	replay.get_popup().id_pressed.connect(func(index: int) -> void:
+		if _launching:
+			return
+		_launching = true
+		ChapterIntro.open(get_tree(), Chapters.ORDER[index], true))
+	links.add_child(replay)
 	var reset := UiKit.link(tr("重置存档"), _confirm_reset)
 	reset.add_theme_color_override("font_color", UiKit.FAINT)
 	links.add_child(reset)
-	_back = UiKit.button(tr("‹ 返回整备  [Esc]"), _show_levels.bind(false), Vector2(220, 52), 17)
-	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_back.visible = false
-	footer.add_child(_back)
 	footer.add_child(UiKit.spacer())
 
 	_start = UiKit.primary("", _on_start_pressed, Vector2(400, 62))
@@ -203,8 +186,6 @@ func _make_footer() -> Control:
 
 
 func _show_tab(index: int) -> void:
-	if _picking_level:
-		_show_levels(false)
 	if _tabs.current_tab != index:
 		Audio.sfx("ui_open", -8.0)
 	_tabs.current_tab = index
@@ -216,27 +197,16 @@ func _style_tabs() -> void:
 		UiKit.toggle_button(_tab_buttons[i], i == _tabs.current_tab)
 
 
-## 在第一步「整备」和第二步「选择关卡」之间切换
-func _show_levels(on: bool) -> void:
-	if _picking_level != on:
-		Audio.sfx("ui_open", -6.0)
-	_picking_level = on
-	_tabs.visible = not on
-	_stage.visible = on
-	_nav.visible = not on
-	_step_title.visible = on
-	_links.visible = not on
-	_back.visible = on
-	_refresh()
 
 
-## 右下角的大按钮：第一步是「开始游戏」（去选关卡），第二步是「进入」（开打）
 func _on_start_pressed() -> void:
-	if not _picking_level:
-		_show_levels(true)
-	elif not _launching:
-		_launching = true
-		ChapterIntro.open(get_tree(), LevelDB.selected())
+	if _launching:
+		return
+	_launching = true
+	if Save.seen_intros.has("midgard"):
+		get_tree().change_scene_to_file(ChapterIntro.BATTLE)
+	else:
+		ChapterIntro.open(get_tree(), "midgard")
 
 
 func _process(delta: float) -> void:
@@ -253,26 +223,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
 		_on_start_pressed()
 	elif key.keycode == KEY_ESCAPE:
-		if _picking_level:
-			_show_levels(false)
-		else:
-			_settings.open()
-	elif _picking_level and (key.keycode == KEY_LEFT or key.keycode == KEY_RIGHT or key.keycode == KEY_A or key.keycode == KEY_D):
-		_step_level(-1 if key.keycode == KEY_LEFT or key.keycode == KEY_A else 1)
-	elif not _picking_level and key.keycode >= KEY_1 and key.keycode < KEY_1 + _tab_buttons.size():
+		_settings.open()
+	elif key.keycode >= KEY_1 and key.keycode < KEY_1 + _tab_buttons.size():
 		_show_tab(key.keycode - KEY_1)
 
-
-## 选关页用左右键换关：跳到那个方向上最近的一个已解锁的关卡
-func _step_level(direction: int) -> void:
-	var index := LevelDB.ORDER.find(LevelDB.selected()) + direction
-	while index >= 0 and index < LevelDB.ORDER.size():
-		var id: String = LevelDB.ORDER[index]
-		if LevelDB.is_built(id) and LevelDB.is_unlocked(id):
-			Save.select_level(id)
-			_refresh()
-			return
-		index += direction
 
 
 # ---------------------------------------------------------------- 化身
@@ -486,124 +440,6 @@ func _refresh_character_page(selected: String) -> void:
 		(face.state as Label).add_theme_color_override("font_color", UiKit.GOLD if on else UiKit.DIM)
 
 
-# ---------------------------------------------------------------- 关卡
-
-## 关卡卡片：第几关、关名、地点、三个 Boss、本关掉落的套装，底部是选择和回看剧情
-func _make_level_card(id: String, index: int) -> Control:
-	var panel := UiKit.framed(18)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.gui_input.connect(func(event: InputEvent) -> void:  # 点卡片上任何地方都算选这一关
-		var click := event as InputEventMouseButton
-		if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and LevelDB.is_built(id) and LevelDB.is_unlocked(id):
-			if click.double_click:
-				_on_start_pressed()
-			elif LevelDB.selected() != id:
-				Audio.sfx("ui_open", -8.0)
-				Save.select_level(id)
-				_refresh())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	panel.add_child(box)
-	var top := HBoxContainer.new()
-	box.add_child(top)
-	top.add_child(UiKit.label(tr("第 %d 关") % (index + 1), 13, UiKit.DIM))
-	top.add_child(UiKit.spacer())
-	var state := UiKit.label("", 13, UiKit.DIM)
-	top.add_child(state)
-	box.add_child(UiKit.label(tr(LevelDB.NAMES[id]), 28, UiKit.GOLD))
-	box.add_child(UiKit.label(tr(LevelDB.PLACES[id]), 14, UiKit.DIM))
-
-	box.add_child(UiKit.heading("Boss"))
-	var bosses := HBoxContainer.new()
-	bosses.add_theme_constant_override("separation", 8)
-	box.add_child(bosses)
-	for row: Array in CodexDB.BOSSES.get(id, []):
-		var known := Save.codex_count("bosses", row[0]) >= 0
-		var cell := VBoxContainer.new()
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 2)
-		bosses.add_child(cell)
-		var plate := PanelContainer.new()
-		plate.add_theme_stylebox_override("panel", UiKit.cell())
-		plate.mouse_filter = Control.MOUSE_FILTER_PASS
-		cell.add_child(plate)
-		var image := TextureRect.new()
-		var sprite: String = BOSS_DIR + (row[5] if row.size() > 5 else row[0]) + ".png"
-		image.texture = load(sprite) if ResourceLoader.exists(sprite) else null
-		image.custom_minimum_size = Vector2(0, 84)
-		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		image.modulate = Color.WHITE if known else Color(0, 0, 0, 0.8)
-		plate.add_child(image)
-		cell.add_child(UiKit.label(tr(row[1]) if known else CodexView.UNKNOWN, 13, UiKit.IVORY if known else UiKit.FAINT, HORIZONTAL_ALIGNMENT_CENTER))
-
-	box.add_child(UiKit.heading(tr("本关掉落")))
-	var drops := VBoxContainer.new()
-	drops.add_theme_constant_override("separation", 3)
-	box.add_child(drops)
-
-	box.add_child(UiKit.spacer(false))
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
-	box.add_child(buttons)
-	var button := UiKit.button("", func() -> void:
-		Save.select_level(id)
-		_refresh(), Vector2(0, 42))
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(button)
-	var replay := UiKit.button(tr("回看本关剧情"), func() -> void:
-		if _launching: return
-		_launching = true
-		ChapterIntro.open(get_tree(), id, true), Vector2(132, 42), 14)
-	replay.disabled = not (LevelDB.is_built(id) and LevelDB.is_unlocked(id))
-	buttons.add_child(replay)
-	_level_cards[id] = {"panel": panel, "button": button, "state": state, "drops": drops}
-	return panel
-
-
-func _refresh_level_cards(level: String) -> void:
-	for id: String in _level_cards:
-		var card: Dictionary = _level_cards[id]
-		var button: Button = card.button
-		var open := LevelDB.is_built(id) and LevelDB.is_unlocked(id)
-		if id == level:
-			button.text = tr("已选择") + " ✔"
-		elif not LevelDB.is_built(id):
-			button.text = tr("制作中")
-		elif not LevelDB.is_unlocked(id):
-			button.text = tr("未解锁：通关上一关")
-		else:
-			button.text = tr("选择")
-		button.disabled = not open
-		UiKit.toggle_button(button, id == level)
-		var cleared := Save.cleared_levels.has(id)
-		(card.state as Label).text = tr("已通关") if cleared else (tr("未通关") if open else tr("未解锁"))
-		(card.state as Label).add_theme_color_override("font_color", UiKit.GOOD if cleared else UiKit.DIM)
-		(card.panel as PanelContainer).add_theme_stylebox_override("panel",
-			UiKit.panel(18, UiKit.GOLD if id == level else UiKit.IVORY))
-		(card.panel as Control).modulate = Color.WHITE if open else Color(1, 1, 1, 0.5)
-		(card.panel as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
-		var drops: VBoxContainer = card.drops
-		for child in drops.get_children():
-			child.queue_free()
-		for set_id in GearDB.sets_of_level(id):
-			var owned := GearDB.owned_count(set_id)
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			drops.add_child(row)
-			var icon := TextureRect.new()
-			icon.texture = GearDB.set_icon(set_id)
-			icon.custom_minimum_size = Vector2(24, 24)
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			row.add_child(icon)
-			row.add_child(UiKit.label(tr(GearDB.SETS[set_id].name), 14, UiKit.IVORY))
-			row.add_child(UiKit.label(tr(GearDB.SETS[set_id].effect), 12, UiKit.DIM))
-			row.add_child(UiKit.spacer())
-			row.add_child(UiKit.label("%d / %d" % [owned, GearDB.SET_SIZE], 13, UiKit.GOLD_BRIGHT if owned >= GearDB.SET_SIZE else UiKit.DIM))
-
 
 # ---------------------------------------------------------------- 永久强化
 
@@ -669,18 +505,9 @@ func _refresh_meta_cards() -> void:
 
 func _refresh() -> void:
 	var selected := CharacterDB.selected()
-	var selected_info: Dictionary = CharacterDB.ALL[selected]
-	var level := LevelDB.selected()
 	_subtitle.text = tr("篇章一 · 诸神黄昏")
-	var loadout := tr(selected_info.name) + " · " + tr(SwordsmanLoadout.KITS[SwordsmanLoadout.valid(Save.swordsman_weapon)][0] if selected == "swordsman" else selected_info.weapon)
-	if GearDB.active_set() != "":
-		loadout += " · " + tr(GearDB.SETS[GearDB.active_set()].name)
-	if _picking_level:
-		_start_title.text = tr("进入 第 %d 关 · %s    [Enter]") % [LevelDB.ORDER.find(level) + 1, tr(LevelDB.NAMES[level])]
-	else:
-		_start_title.text = tr("开始游戏    [Enter]")
-	_start_detail.text = loadout
-	_refresh_level_cards(level)
+	_start_title.text = tr("出发    [Enter]")
+	_start_detail.text = tr("芬布尔之冬 · 冻石庭院")
 	_refresh_character_page(selected)
 	_refresh_meta_cards()
 	_gear_dot.visible = not Save.gear_new.is_empty()

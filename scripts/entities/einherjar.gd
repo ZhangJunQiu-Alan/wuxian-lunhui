@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	var goal := player.global_position + Vector2.from_angle(_time * 0.7) * FOLLOW
 	if foe:
 		goal = foe.global_position + foe.global_position.direction_to(global_position) * REACH * 0.6
-	position = MapLayer.push_out(Game.clamp_to_map(position.move_toward(goal, SPEED * delta), 12.0), 12.0)
+	position = RoomCollision.push_out(Game.clamp_to_map(position.move_toward(goal, SPEED * delta), 12.0), 12.0)
 	_swing_cd -= delta
 	_swing_t = maxf(0.0, _swing_t - delta)
 	if foe and _swing_cd <= 0.0 and global_position.distance_to(foe.global_position) < REACH + foe.radius:

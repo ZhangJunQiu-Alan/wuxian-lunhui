@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 					on_tick.call(enemy)
 	if pull > 0.0:
 		for enemy in targets:
-			if not enemy._dead and not enemy is Boss:
+			if not enemy._dead:
 				enemy.position = enemy.position.move_toward(global_position, pull * delta)
 	queue_redraw()
 

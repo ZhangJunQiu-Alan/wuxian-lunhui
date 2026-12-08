@@ -172,13 +172,6 @@ static func animate(sprite: Node2D, t: float, amount: float, gait: String = "wal
 	sprite.scale = Vector2(base.x * (1.0 + squash), base.y * (1.0 - squash))
 
 
-## Boss 蓄力：颤抖并微微胀大，t 是蓄力已经持续的时间。has_pose 表示正在播放蓄力姿势的帧动画，这时只颤抖不胀大
-static func windup_tremble(sprite: Node2D, t: float, has_pose: bool = false) -> void:
-	sprite.position.x = randf_range(-1.5, 1.5)
-	if not has_pose:
-		sprite.scale *= 1.0 + 0.08 * minf(1.0, t / 0.5)
-
-
 ## 脚下的影子，让图片看起来站在地面上
 static func draw_shadow(canvas: CanvasItem, radius: float, tint: Color = Color(0, 0, 0, 0.35)) -> void:
 	canvas.draw_set_transform(Vector2(0, radius * 0.9), 0.0, Vector2(1.0, 0.35))

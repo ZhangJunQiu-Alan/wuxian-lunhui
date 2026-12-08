@@ -2,7 +2,7 @@ extends SceneTree
 
 var checks := 0
 var failures := []
-var output := ""
+var output := "user://test_chapter_intro.json"
 var intro_script
 var game_script
 var book := {}
@@ -32,16 +32,18 @@ func run():
 	if output.is_empty() or save.path == "user://save.json": quit(2); return
 	save.reset()
 	intro_script = load("res://scripts/ui/chapter_intro.gd")
-	game_script = load("res://scripts/game.gd")
+	game_script = load("res://scripts/roguelite/fimbulwinter_courtyard.gd")
 	book = JSON.parse_string(FileAccess.get_file_as_string(intro_script.DATA))
 	var font = load("res://assets/fonts/NotoSansSC-Regular.otf")
 	var initial_hub = load("res://scenes/hub.tscn").instantiate()
 	root.add_child(initial_hub);current_scene=initial_hub
 	await frames()
-	var replay_buttons = initial_hub.find_children("*","Button",true,false).filter(func(button):return button.text==tr("回看本关剧情"))
-	check(replay_buttons.size()==3,"three chapter replay buttons")
-	for i in replay_buttons.size():
-		check(replay_buttons[i].disabled==(i>0),"locked chapter story remains locked " + str(i))
+	var menu = initial_hub.find_children("*","MenuButton",true,false)[0]
+	menu.about_to_popup.emit()
+	var replay = menu.get_popup()
+	check(replay.item_count == 3, "three chapter replay entries")
+	for i in replay.item_count:
+		check(replay.is_item_disabled(i) == (i > 0), "new save replay access " + str(i))
 	await clear_scene()
 	for language in ["zh","en"]:
 		settings.change("language",language)
@@ -80,17 +82,16 @@ func run():
 			check(intro.timeline.is_playing(),"focus regain resumes " + id)
 			await clear_scene()
 	settings.change("language","zh")
-	save.cleared_levels.assign(["midgard","helheim"])
-	for id in book:
+	for id in ["midgard"]:
 		for route in ["complete","escape","gamepad"]:
-			save.selected_level = id
+			save.seen_intros.clear()
 			var stats_before = save.stats.duplicate(true)
 			var hub = load("res://scenes/hub.tscn").instantiate()
 			root.add_child(hub)
 			current_scene = hub
 			await frames()
-			hub._start_battle()
-			hub._start_battle()
+			hub._on_start_pressed()
+			hub._on_start_pressed()
 			await frames(5)
 			var intro = current_scene
 			check(intro.get_script()==intro_script and intro.level_id==id,"Hub selects matching intro " + id)
@@ -112,39 +113,25 @@ func run():
 				intro.timeline.seek(intro.duration-0.04,true)
 				await create_timer(0.15).timeout
 			await frames(7)
-			check(current_scene.get_script()==game_script and current_scene.level_id==id,"completion/skip enters correct battle " + id)
-			if current_scene.get_script()==game_script:
-				check(current_scene.elapsed==0 and current_scene.level_up_panel.visible,"battle starts at zero with initial god choice " + id)
-				if route=="complete":
-					current_scene.hud._on_restart_pressed()
-					await frames(5)
-					check(current_scene.get_script()==intro_script and current_scene.level_id==id,"result retry enters matching intro " + id)
-					current_scene._finish(true)
-					await frames(5)
-					check(current_scene.get_script()==game_script and current_scene.elapsed==0,"retry starts battle after intro " + id)
+			check(current_scene.get_script()==game_script and save.seen_intros.has(id),"completion/skip enters room and marks intro seen")
 			await clear_scene()
+	for id in book:
 		var hub = load("res://scenes/hub.tscn").instantiate()
 		root.add_child(hub); current_scene=hub
 		await frames()
-		intro_script.open(self,id,true)
+		save.replay_chapters.assign(book.keys())
+		var chapter_menu = hub.find_children("*", "MenuButton", true, false)[0]
+		chapter_menu.about_to_popup.emit()
+		var chapters = load("res://scripts/data/chapters.gd")
+		chapter_menu.get_popup().id_pressed.emit(chapters.ORDER.find(id))
+		check(hub._launching, "replay locks departure " + id)
+		hub._on_start_pressed()
 		await frames(5)
 		check(current_scene.replay_only and current_scene.level_id==id,"replay selects matching sequence " + id)
 		current_scene._finish(true)
 		await frames(5)
 		check(current_scene.get_script()==hub.get_script() if is_instance_valid(hub) else current_scene.scene_file_path=="res://scenes/hub.tscn","replay returns to Hub " + id)
 		await clear_scene()
-	save.selected_level="midgard"
-	var game=game_script.new()
-	root.add_child(game);current_scene=game
-	await frames()
-	save.selected_level="helheim"
-	game.hud._on_restart_pressed()
-	await frames(5)
-	check(current_scene.get_script()==intro_script and current_scene.level_id=="helheim","post-clear next selection shows next chapter story")
-	current_scene._finish(true)
-	await frames(5)
-	check(current_scene.get_script()==game_script and current_scene.level_id=="helheim","post-clear continuation enters next chapter battle")
-	await clear_scene()
 	var audio_script = load("res://scripts/core/audio.gd")
 	var audio = audio_script._instance
 	if is_instance_valid(audio):

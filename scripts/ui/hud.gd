@@ -1,15 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## 战斗界面：经验条、血条、计时、击杀数、死亡结算
+## 战斗界面：经验条、血条、击杀数与结算
 
 const GOLD := Color(1.0, 0.85, 0.4)
 const HP_AT := Vector2(16, 24)
 const SET_ICON := 36.0  # 套装状态图标（12×12 放大 3 倍），穿齐一套时在血条左边
 const RESULT_DIM := Color(0.62, 0.65, 0.72)
 const RESULT_CARD := Vector2(88, 132)
-const FATE_NAMES := {"thor_saved": "托尔活了下来", "vidar_intervened": "维达撕开巨口", "freyr_assisted": "弗雷参战"}
-const LOKI_HINT := "谢谢你，轮回者。锁链断了，我也该去看看别的世界了。"
-const ENDING_FADE := 0.25
 const RESULT_KINDS := {
 	"victory": {"title": "主线任务完成", "color": Color(1.0, 0.85, 0.4)},
 	"death": {"title": "你死了", "color": Color(0.95, 0.38, 0.32)},
@@ -17,11 +14,9 @@ const RESULT_KINDS := {
 }
 
 var character_id := CharacterDB.DEFAULT_ID  # 由 game.gd 在创建 HUD 前设置
-var restart_scene := ""
 var _xp_bar: ProgressBar
 var _hp_bar: ProgressBar
 var _level_label: Label
-var _time_label: Label
 var _kills_label: Label
 var _faith_box: VBoxContainer
 var _ult_bar: ProgressBar
@@ -29,23 +24,12 @@ var _ult_label: Label
 var _announce: Label
 var _cutin: UltCutin
 var _fps_label: Label
-var _boss_box: VBoxContainer
-var _boss_name: Label
-var _boss_bar: ProgressBar
 var _hurt_flash: ColorRect
 var _last_hp := -1.0
 var _hp_text: Label
 var _set_icon: TextureRect
 var _set_text: Label
 var _loot_box: VBoxContainer
-var _ending: Control           # 篇章结局字幕（显示时不为 null）
-var _ending_beats := PackedStringArray()
-var _ending_index := 0
-var _ending_text: Label
-var _ending_page: Label
-var _ending_done: Callable
-
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # 游戏暂停时界面仍然可以点击
 	layer = 5  # 界面在最上层（画面变暗效果是 1，升级面板是 10）
@@ -99,12 +83,6 @@ func _ready() -> void:
 	_level_label = _make_label(Vector2(_hp_bar.position.x, 46))
 	_kills_label = _make_label(Vector2(_hp_bar.position.x, 68))
 
-	_time_label = UiKit.outlined(Label.new(), 6)
-	_time_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_time_label.offset_top = 20
-	_time_label.add_theme_font_size_override("font_size", 28)
-	add_child(_time_label)
-
 	# 右上角：本局掉落的装备，一条一条冒出来
 	_loot_box = VBoxContainer.new()
 	_loot_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -139,7 +117,7 @@ func _ready() -> void:
 	_ult_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_ult_label)
 
-	# 屏幕下方的事件提示，例如「狼群包围！」
+	# 屏幕下方的战斗提示
 	_announce = UiKit.outlined(Label.new(), 6)
 	_announce.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_announce.offset_top = -150
@@ -148,24 +126,6 @@ func _ready() -> void:
 	_announce.add_theme_font_size_override("font_size", 26)
 	_announce.modulate = Color(1.0, 0.75, 0.4, 0.0)
 	add_child(_announce)
-
-	# 顶部中间：Boss 名字和血条，Boss 出场时才显示
-	_boss_box = VBoxContainer.new()
-	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_boss_box.offset_left = -260
-	_boss_box.offset_right = 260
-	_boss_box.offset_top = 58
-	_boss_box.visible = false
-	add_child(_boss_box)
-	_boss_name = UiKit.outlined(Label.new())
-	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_name.add_theme_font_size_override("font_size", 18)
-	_boss_name.modulate = Color(1.0, 0.75, 0.6)
-	_boss_box.add_child(_boss_name)
-	_boss_bar = ProgressBar.new()
-	_boss_bar.custom_minimum_size.y = 16
-	UiKit.style_bar(_boss_bar, Color(0.9, 0.25, 0.2))
-	_boss_box.add_child(_boss_bar)
 
 	_fps_label = Label.new()
 	_fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -213,23 +173,6 @@ func set_ult(energy: float, cost: float) -> void:
 	_ult_label.modulate = Color(1.0, 0.85, 0.3) if is_full else Color(1, 1, 1, 0.6)
 
 
-func show_boss(boss_name: String, title: String, max_hp: float) -> void:
-	_boss_name.text = "%s · %s" % [boss_name, title]
-	_boss_bar.max_value = max_hp
-	_boss_bar.value = max_hp
-	_boss_box.visible = true
-
-
-func set_boss_hp(hp: float, max_hp: float) -> void:
-	_boss_bar.max_value = max_hp
-	_boss_bar.value = hp
-
-
-func hide_boss() -> void:
-	_boss_box.visible = false
-
-
-## 大招特写
 func show_cutin(character_id: String) -> void:
 	_cutin.play(character_id)
 
@@ -254,13 +197,11 @@ func set_faith(player: Player) -> void:
 		_faith_box.add_child(label)
 
 
-func set_stats(elapsed: float, kills: int) -> void:
-	_time_label.text = "%02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60]
-	_time_label.offset_left = -_time_label.size.x / 2.0
+func set_kills(kills: int) -> void:
 	_kills_label.text = tr("击杀 %d") % kills
 
 
-## Boss 掉了一件装备：右上角冒出一条提示，停几秒后淡出
+## 宝箱掉了一件装备：右上角冒出一条提示，停几秒后淡出
 func show_loot(id: String) -> void:
 	var toast := PanelContainer.new()
 	toast.add_theme_stylebox_override("panel", UiKit.panel(10, UiKit.GOLD))
@@ -340,12 +281,6 @@ func show_result(kind: String, level_name: String, story: String, run: Dictionar
 		var story_label := _result_text(story, 17, Color(0.86, 0.8, 0.66))
 		story_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(story_label)
-	if kind == "victory" and run.get("ever_faith_loki", false):  # 洛基的伏笔：本局信仰过洛基才出现
-		var hint := _result_text(tr("「%s」") % tr(LOKI_HINT), 17, Gods.ALL.loki.color)
-		hint.name = "LokiHint"
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(hint)
-
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 4
 	column.add_child(gap)
@@ -369,98 +304,6 @@ func show_result(kind: String, level_name: String, story: String, run: Dictionar
 	tween.tween_property(center, "position:y", 0.0, 0.45)
 
 
-## 篇章结局：一段一段显示字幕，「继续」看下一段，「跳过演出」直接结束；最后一段之后（或跳过）调用一次 on_done
-## 游戏这时是暂停的，界面照常处理输入；不会自动推进，也不会自动切场景
-func show_ending(beats: PackedStringArray, on_done: Callable) -> void:
-	for child in get_children():
-		if child is CanvasItem:
-			child.visible = false
-	_ending_beats = beats
-	_ending_index = 0
-	_ending_done = on_done
-	_ending = ColorRect.new()
-	_ending.name = "Ending"
-	(_ending as ColorRect).color = Color(0.02, 0.03, 0.05, 0.98)
-	_ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ending.gui_input.connect(func(event: InputEvent) -> void:
-		var click := event as InputEventMouseButton
-		if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-			advance_ending())
-	add_child(_ending)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ending.add_child(center)
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 760
-	column.add_theme_constant_override("separation", 28)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(column)
-	_ending_text = _result_text("", 26, Color(0.92, 0.86, 0.72))
-	_ending_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ending_text.custom_minimum_size.y = 150
-	column.add_child(_ending_text)
-	_ending_page = _result_text("", 14, RESULT_DIM)
-	column.add_child(_ending_page)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 24)
-	column.add_child(buttons)
-	var next := _result_button(tr("继续"), GOLD, true)
-	next.name = "Next"
-	next.pressed.connect(advance_ending)
-	buttons.add_child(next)
-	var skip := _result_button(tr("跳过演出"), GOLD, false)
-	skip.name = "Skip"
-	skip.pressed.connect(skip_ending)
-	buttons.add_child(skip)
-	next.grab_focus()
-	_show_beat()
-
-
-func ending_index() -> int:
-	return _ending_index if _ending else -1
-
-
-func advance_ending() -> void:
-	if not _ending:
-		return
-	_ending_index += 1
-	if _ending_index >= _ending_beats.size():
-		_finish_ending()
-	else:
-		_show_beat()
-
-
-func skip_ending() -> void:
-	if _ending:
-		_finish_ending()
-
-
-func _show_beat() -> void:
-	_ending_text.text = tr(_ending_beats[_ending_index])
-	_ending_page.text = "%d / %d" % [_ending_index + 1, _ending_beats.size()]
-	_ending_text.modulate.a = 0.0
-	create_tween().tween_property(_ending_text, "modulate:a", 1.0, ENDING_FADE)  # 淡入不挡操作，随时可以继续或跳过
-
-
-## 结局结束（读完或跳过）：只走一次，之后显示结算
-func _finish_ending() -> void:
-	var done := _ending_done
-	_ending.queue_free()
-	_ending = null
-	_ending_done = Callable()
-	if done.is_valid():
-		done.call()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _ending and event.is_action_pressed("ui_cancel"):  # Esc 跳过整段结局
-		get_viewport().set_input_as_handled()
-		skip_ending()
-
-
-## 左栏：角色和信仰的神各一张小卡，下面列出融合技
 func _build_column(player: Player) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
@@ -521,22 +364,14 @@ func _numbers_column(run: Dictionary) -> Control:
 		_stat_tile(tr("等级"), str(run.level), Color.WHITE),
 		_count_up(_stat_tile(tr("击杀"), "", Color.WHITE), run.kills, "%d"),
 	]))
-	if run.has("fates"):  # 第 3 关：改写的命运
-		box.add_child(_rule())
-		var fates: Dictionary = run.fates
-		var row := _tile_row([_stat_tile(tr("改写的命运"), "%d / %d" % [run.fate_count, fates.size()], GOLD)])
-		row.name = "Fates"
-		for id: String in FATE_NAMES:
-			if fates.has(id):
-				row.add_child(_stat_tile(tr(FATE_NAMES[id]), "✓" if fates[id] else "—", GOLD if fates[id] else Color(RESULT_DIM, 0.6)))
-		box.add_child(row)
+
 	box.add_child(_rule())
 	var rewards := _tile_row([
 		_count_up(_stat_tile(tr("奖励点"), "", GOLD, tr("累计 %d") % run.reward_total), run.reward_points, "+%d"),
 	])
 	box.add_child(rewards)
 	var loot: Array = run.get("loot", [])
-	if not loot.is_empty():  # 本局 Boss 掉落的装备：和奖励点并排，不让结算面板变高
+	if not loot.is_empty():  # 本局 宝箱掉落的装备：和奖励点并排，不让结算面板变高
 		var tile := VBoxContainer.new()
 		tile.name = "Loot"
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -664,7 +499,4 @@ func _on_hub_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
-	if restart_scene.is_empty():
-		ChapterIntro.open(get_tree(), LevelDB.selected())
-	else:
-		get_tree().change_scene_to_file(restart_scene)
+	get_tree().change_scene_to_file(ChapterIntro.BATTLE)

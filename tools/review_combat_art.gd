@@ -29,7 +29,6 @@ func new_game(character):
 	if is_instance_valid(game):
 		game.free()
 	paused=false
-	root.get_node("Save").selected_level="midgard"
 	root.get_node("Save").selected_character=character
 	root.get_node("Save").stats.clears=1
 	game=load("res://scripts/game.gd").new()
@@ -48,7 +47,7 @@ func new_game(character):
 	player.faith.clear()
 	game.hud.set_faith(player)
 	if player.character_id!=character:push_error("Wrong capture character "+player.character_id)
-	origin=load("res://scripts/world/map_layer.gd").push_out(Vector2.ZERO,20)
+	origin=load("res://scripts/roguelite/room_collision.gd").push_out(Vector2.ZERO,20)
 	player.position=origin
 	player._camera.position_smoothing_enabled=false
 	player._camera.offset=Vector2.ZERO
@@ -64,7 +63,6 @@ func clear_feedback():
 	fx._particles.clear()
 	fx._marks.clear()
 	fx._rings.clear()
-	if fx.get("_boss_effects")!=null:fx.get("_boss_effects").clear()
 
 func redraw(node):
 	if node is CanvasItem:node.queue_redraw()
@@ -80,7 +78,7 @@ func capture(name, description):
 	await process_frame
 	RenderingServer.force_draw(false)
 	var err=root.get_texture().get_image().save_png(output+name+".png")
-	shots.append({"file":name+".png","description":description,"write_error":err,"game_scene":"scripts/game.gd","level":game.level_id,"viewport":[1280,720]})
+	shots.append({"file":name+".png","description":description,"write_error":err,"game_scene":"scripts/game.gd","room":game.room_name,"viewport":[1280,720]})
 	print("CAPTURE ",name," ",err)
 
 func pair(name, description):

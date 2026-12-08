@@ -63,6 +63,7 @@ var _storms: Array[Sandstorm] = []
 var _echoing := false
 var _lotus_fx_cd := 0.0
 var _guardian: Guardian
+var _world := Node2D.new()
 
 
 func _ready() -> void:
@@ -73,14 +74,24 @@ func _ready() -> void:
 	player.move_child.call_deferred(_back, 0)
 	_front = Node2D.new()
 	add_child(_front)
+	player.get_parent().add_child.call_deferred(_world)
+	player.visibility_changed.connect(_sync_world_visibility)
+	_sync_world_visibility()
 	if set_id == "valhalla":
 		_guardian = Guardian.new()
 		_guardian.player = player
 		_guardian.position = player.position + Vector2(-50, 0)
-		player.get_parent().add_child.call_deferred(_guardian)
+		_world.add_child(_guardian)
+
+
+func _sync_world_visibility() -> void:
+	if is_instance_valid(_world):
+		_world.visible = player.is_visible_in_tree()
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_world):
+		_world.queue_free()
 	if active == self:
 		active = null
 
@@ -112,7 +123,7 @@ func _process(delta: float) -> void:
 					var storm := Sandstorm.new()
 					storm.player = player
 					storm.position = Game.clamp_to_map(player.position + Vector2.from_angle(randf() * TAU) * randf() * STORM_RANGE, 40.0)
-					player.get_parent().add_child(storm)
+					_world.add_child(storm)
 					_storms.append(storm)
 
 
@@ -122,7 +133,7 @@ func _process(delta: float) -> void:
 func modify_damage(enemy: Enemy, amount: float) -> float:
 	match set_id:
 		"nemean":
-			if enemy.is_elite or enemy is Boss:
+			if enemy.is_elite:
 				amount *= 1.0 + ELITE_BONUS
 		"grail":
 			if player.hp >= player.max_hp:
@@ -249,7 +260,7 @@ func _world_fx(id: String, at: Vector2, z: int) -> void:
 	var fx := Strip.create(id, false)
 	fx.position = at
 	fx.z_index = z
-	player.get_parent().add_child(fx)
+	_world.add_child(fx)
 
 
 ## 播放一条横向帧条：播完自己消失，loop = true 时一直循环

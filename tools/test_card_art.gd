@@ -9,8 +9,8 @@ var panel_script
 var upgrades
 var god_power
 var render := false
-var output := "res://validation/"
-var ids_path := "res://validation/card_ids.json"
+var output := "user://card_art_test/"
+var ids_path := ""
 
 func _initialize():
 	call_deferred("run")
@@ -64,7 +64,6 @@ func run():
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.size = Vector2i(1280, 720)
 	TranslationServer.set_locale("zh_CN")
-	root.get_node("Save").selected_level = "midgard"
 	root.get_node("Save").selected_character = "swordsman"
 	upgrades = load("res://scripts/data/upgrade_db.gd")
 	panel_script = load("res://scripts/ui/level_up_panel.gd")
@@ -80,7 +79,15 @@ func run():
 	game._pending_rewards.clear()
 	check(player.faith.size() == 1, "initial actual Game god choice applied")
 	check(panel.process_mode == Node.PROCESS_MODE_ALWAYS, "cards receive input while game paused")
-	var ids = JSON.parse_string(FileAccess.get_file_as_string(ids_path))
+	var ids: Array = []
+	if ids_path.is_empty():
+		for id: String in upgrades.UPGRADES:
+			if upgrades.get_info(id).kind in ["path", "awaken"]:
+				ids.append(id)
+		for id: String in load("res://scripts/data/gods.gd").FUSIONS:
+			ids.append("fusion_" + id)
+	else:
+		ids = JSON.parse_string(FileAccess.get_file_as_string(ids_path))
 	check(ids.size() == 60, "60 independent card IDs")
 	for id in ids:
 		var path = panel_script.ART_DIR + id + ".png"

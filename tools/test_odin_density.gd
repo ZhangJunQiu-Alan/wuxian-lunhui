@@ -1,4 +1,4 @@
-extends "res://tools/test_vigrid.gd"
+extends "res://tools/room_test_fixture.gd"
 
 var records := []
 
@@ -9,10 +9,7 @@ func _run() -> void:
 	if save.path==save.DEFAULT_PATH or _output.is_empty():
 		quit(2)
 		return
-	_boss_db=load("res://scripts/data/boss_db.gd")
 	save.reset()
-	save.cleared_levels.assign(["midgard","helheim"])
-	save.selected_level="vigrid"
 	AudioServer.set_bus_mute(0,true)
 	_begin("Odin overlapping-night damage and rune equivalence")
 	var before=await _measure("before")
@@ -33,7 +30,14 @@ func _run() -> void:
 func _measure(version: String) -> Dictionary:
 	await _new_game()
 	var source: String="res://assets/source/taskK_independent_qa_2026-10-20/before/odin_dedup_reference.gd" if version=="before" else "res://scripts/gods/odin.gd"
-	var power=load(source).new()
+	var script: GDScript
+	if version == "before":
+		script = GDScript.new()
+		script.source_code = FileAccess.get_file_as_string(source).replace("\tif enemy is Boss:\n\t\treturn\n", "")
+		_check(script.reload() == OK, "archived reference loads for room enemies")
+	else:
+		script = load(source)
+	var power = script.new()
 	_player.add_child(power)
 	_player.gods.odin=power
 	_player.faith.odin=12
@@ -42,7 +46,7 @@ func _measure(version: String) -> Dictionary:
 	power.awakened=true
 	var enemies:=[]
 	for i in 120:
-		var e=_game.spawn_enemy("dead",Vector2(i%12-6,i/12-5)*18.0)
+		var e=_game.spawn_enemy("draugr",Vector2(i%12-6,i/12-5)*18.0)
 		e.hp=100000
 		e.max_hp=100000
 		enemies.append(e)
@@ -83,7 +87,7 @@ func _test_cadence() -> void:
 			power.god_id="odin"
 			power.path="odin_nights"
 			power.awakened=awake
-			var target=_game.spawn_enemy("dead",Vector2(100,0))
+			var target=_game.spawn_enemy("draugr",Vector2(100,0))
 			target.hp=10000
 			target.max_hp=10000
 			target.crit_chance=0
@@ -102,9 +106,9 @@ func _test_cadence() -> void:
 	_player.gods.odin=power
 	power.path="odin_nights"
 	power.awakened=true
-	var source=_game.spawn_enemy("dead",Vector2(500,500))
+	var source=_game.spawn_enemy("draugr",Vector2(500,500))
 	source.hp=100000
-	var target=_game.spawn_enemy("dead",Vector2(100,0))
+	var target=_game.spawn_enemy("draugr",Vector2(100,0))
 	for i in 24: power._rune_circle(target.position,false)
 	for time in [0.0,0.999,1.0,1.999,2.0]:
 		power._time=time

@@ -293,7 +293,7 @@ func _normal_modifier(enemy: Enemy, distance: float, radius: float) -> float:
 					fx.play("zhuxian_talisman", at, Vector2.RIGHT, 1.0, 0.5, 0.0, enemy)
 					Audio.sfx("zhuxian_xian", -4.0)
 				"jue":
-					if not enemy is Boss and enemy.hp <= enemy.max_hp * 0.22:
+					if enemy.hp <= enemy.max_hp * 0.22:
 						fx.play("zhuxian_execute", at)
 						Audio.sfx("zhuxian_jue", -4.0)
 						return maxf(1.0, enemy.hp / maxf(0.01, damage * player.damage_mult) + 0.01)

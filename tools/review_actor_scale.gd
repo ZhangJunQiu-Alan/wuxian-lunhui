@@ -53,8 +53,8 @@ func run():
 		specs.append({"name": id, "position": [actor.position.x, actor.position.y]})
 		i += 1
 	game.player._camera.position = -game.player.position
-	for item in [["draugr",false],["wolf",false],["ice_spirit",false],["frost_giant",false],["draugr",true],["wolf",true]]:
-		var actor = game.spawn_enemy(item[0], Vector2(-350 + (actors.size() - 4) * 140, 120), item[1], true)
+	for item in [["draugr",false],["ice_spirit",false],["draugr",true],["ice_spirit",true]]:
+		var actor = game.spawn_enemy(item[0], Vector2(-350 + (actors.size() - 4) * 140, 120), item[1])
 		if actor._actions: actor._actions.pause(); actor._actions.frame = 0
 		actors.append(actor)
 		specs.append({"name": item[0] + ("_elite" if item[1] else ""), "position": [actor.position.x, actor.position.y]})

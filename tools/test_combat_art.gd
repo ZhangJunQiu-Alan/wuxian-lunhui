@@ -47,7 +47,6 @@ func run():
 		push_error("Use isolated --save-file")
 		quit(2)
 		return
-	root.get_node("Save").selected_level = "midgard"
 	root.get_node("Save").selected_character = "swordsman"
 	game = load("res://scripts/game.gd").new()
 	root.add_child(game)
@@ -250,6 +249,6 @@ func run():
 	await process_frame
 	await create_timer(0.2).timeout
 	var failures=checks.filter(func(c):return not c.pass)
-	FileAccess.open("res://validation/combat_art_checks.json",FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"count":checks.size(),"failures":failures,"engine":Engine.get_version_info(),"scope":"actual Godot game nodes and damage/state/lifecycle checks; visual review separate"},"\t"))
+	FileAccess.open("user://combat_art_checks.json",FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"count":checks.size(),"failures":failures,"engine":Engine.get_version_info(),"scope":"actual Godot game nodes and damage/state/lifecycle checks; visual review separate"},"\t"))
 	print("RESULT J ART ",checks.size()," checks ",failures.size()," failures")
 	quit(1 if failures.size() else 0)

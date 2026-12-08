@@ -29,10 +29,10 @@ func start(character: String) -> void:
 		await process_frame
 	paused = false
 	root.get_node("Save").selected_character = character
-	game = load("res://scenes/main.tscn").instantiate()
+	game = load("res://scripts/game.gd").new()
 	root.add_child(game)
 	current_scene = game
-	game.set_process(false)  # 不刷怪
+	game.set_process(false)
 	await process_frame
 	game.level_up_panel.choose(0)
 	game._pending_rewards.clear()

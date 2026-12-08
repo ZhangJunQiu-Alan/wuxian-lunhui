@@ -28,12 +28,10 @@ var _reward_delay := 0.0
 
 
 func _ready() -> void:
-	level_id = "midgard"
-	level_data = {"name": tr("芬布尔之冬 · 冻石庭院"), "max_enemies": FOES.size(),
-		"enemy_growth": {"hp_linear": 0.0, "hp_square": 0.0, "damage_per_minute": 0.0}}
+	Engine.time_scale = 1.0
 	view_bounds = Rect2(-2770, -1030, 4340 + Layout.EAST_SHIFT, 2060)
 	bounds = Rect2(-2720, -390, APPROACH_LIMIT + 2720.0, 818)
-	MapLayer.obstacles.clear()
+	RoomCollision.obstacles.clear()
 	Enemy.crit_chance = 0.0
 	GodPower.fusions.clear()
 	add_child(FxLayer.new())
@@ -45,10 +43,9 @@ func _ready() -> void:
 	player.swordsman_kit_override = "katana"
 	player.dash_through_obstacles = false
 	player.position = START
-	add_child(player)
+	_setup_player()
 	player.hide()
 	player._camera.enabled = false
-	player.died.connect(_on_player_died)
 	(player as CourtPlayer).foot_moved.connect(_on_foot_moved)
 	player.xp_to_next = 1000
 	player.katana.cooldown = 0.40
@@ -62,7 +59,6 @@ func _ready() -> void:
 	add_child(stage)
 	player.swordsman_weapon.swung.connect(stage.show_slash)
 	_setup_interface()
-	hud.restart_scene = scene_file_path
 	hud._xp_bar.hide()
 	hud._ult_bar.hide()
 	hud._ult_label.hide()
@@ -115,19 +111,21 @@ func _process(delta: float) -> void:
 			_objective.text = tr("清理庭院 · 剩余 %d") % alive
 			if alive == 0:
 				phase = Phase.REWARD
+				_spawn_chest()
 				stage.awaken_exit()
 				_reward_delay = 0.86
 				_objective.text = tr("庭院已清理")
 		Phase.REWARD:
 			_reward_delay -= delta
 			if _reward_delay <= 0.0 and stage.portal_ready:
-				_queue_reward({"kind": "god"})
-	hud._kills_label.text = tr("击杀 %d") % kills
+				_queue_reward({"kind": "god", "fixed_offers": [
+					{"id": "thor_skill", "rarity": -1}, {"id": "skadi_skill", "rarity": -1}]})
+	hud.set_kills(kills)
 
 
 func _spawn_encounter(foes: Array) -> void:
 	for entry in foes:
-		var enemy := spawn_enemy(entry[0], entry[1], false, true)
+		var enemy := spawn_enemy(entry[0], entry[1])
 		enemy.hide()
 		enemy.xp_value = 0
 		stage.track(enemy)
@@ -135,12 +133,6 @@ func _spawn_encounter(foes: Array) -> void:
 
 func _create_enemy(_type_id: String) -> Enemy:
 	return CourtFoe.new()  # 尸鬼、精魂的招式和硬直按房间战斗重调过（court_foe.gd），血量也在那里
-
-
-func _offers(entry: Dictionary) -> Array[Dictionary]:
-	if phase == Phase.REWARD and entry.kind == "god":
-		return [{"id": "thor_skill", "rarity": -1}, {"id": "skadi_skill", "rarity": -1}]
-	return super._offers(entry)
 
 
 func _on_upgrade_chosen(offer: Dictionary) -> void:
@@ -169,17 +161,32 @@ func _show_room_result() -> void:
 	_begin_ending()
 	_run_state = RunState.ENDED
 	Audio.music("victory")
-	hud.show_result("victory", level_data.name, tr("冻石庭院已通过。"), _finish_run(true), player)
+	hud.show_result("victory", tr(room_name), tr("冻石庭院已通过。"), _finish_run(true), player)
 
 
-func _finish_run(_cleared: bool) -> Dictionary:
-	return {"elapsed": elapsed, "kills": kills, "level": player.level,
-		"reward_points": 0, "reward_total": 0, "loot": []}
+func _spawn_chest() -> void:
+	var chest := Chest.new()
+	chest.player = player
+	var threshold := stage.exit_threshold
+	var gate_center := threshold[0].lerp(threshold[1], 0.5)
+	chest.position = Vector2(CLOSED_EDGE - 90.0, gate_center.y)
+	chest.hide()
+	add_child(chest)
+	var sprite := Sprite3D.new()
+	sprite.texture = Chest.CLOSED
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.position = stage.world_at(chest.position) + Vector3.UP * 0.35
+	sprite.pixel_size = 0.025
+	stage.add_child(sprite)
+	chest.opened.connect(func() -> void:
+		sprite.texture = Chest.OPEN
+		_drop_gear(chest.position))
 
 
 func _exit_tree() -> void:
-	MapLayer.obstacles.clear()
-
-
-func _draw() -> void:
-	pass
+	RoomCollision.obstacles.clear()
+	bounds = Rect2()
+	view_bounds = Rect2()

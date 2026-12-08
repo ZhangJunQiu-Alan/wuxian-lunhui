@@ -14,7 +14,6 @@ signal god_added(god_id: String)
 
 const SPRITE_HEIGHT := 48.0
 const MAX_LEVEL := 40
-const SUPPLY_GUARD := preload("res://assets/sprites/pickups/guard_rune.png")
 const XP_STEP := 6  # 每升一级，下一级多要这么多经验（2 级要 5，3 级要 11，4 级要 17……）
 const RADIUS := 14.0
 const INVINCIBLE_DURATION := 0.5  # 受伤后的无敌时间，防止一瞬间被怪群秒杀
@@ -44,7 +43,6 @@ var revives := 0          # 本局还能复活几次（主神空间购买）
 var choice_count := 4     # 升级和选择信仰时的基础选项数
 var frenzy_time := 0.0    # 枪手「狂野西部秀」剩余时间
 var shield_time := 0.0    # 无敌剩余时间（刺客「入阵曲」），和受伤后的无敌不同，不会闪烁
-var supply_guard_time := 0.0
 
 # 全局加成，所有武器和技能共享
 var damage_mult := 1.0
@@ -89,8 +87,6 @@ var blades: TwinBlades
 var nova: ArcaneNova
 
 var _invincible_time := 0.0
-var _fear_time := 0.0  # 恐惧：不受控制地远离 _fear_from
-var _fear_from := Vector2.ZERO
 var _dash_cooldown := 0.0
 var _dash_time := 0.0  # 闪现无敌剩余时间
 var _dash_t := -1.0   # 冲刺进行了多久；小于 0 表示没在冲刺
@@ -107,7 +103,6 @@ var _attack_dir := Vector2.RIGHT
 var _attack_lunge := 7.0
 var _shake_strength := 0.0
 var _shake_time := 0.0
-var _shove := Vector2.ZERO  # 被撞飞（巨蛇的身体）：额外的位移速度，很快衰减
 
 
 func _ready() -> void:
@@ -183,9 +178,6 @@ func _physics_process(delta: float) -> void:
 	dir.x += float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
 	dir.y += float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
 	dir = dir.limit_length(1.0)
-	if _fear_time > 0.0:
-		_fear_time -= delta
-		dir = (global_position - _fear_from).normalized()
 	if dir != Vector2.ZERO:
 		facing = dir.normalized()
 	if _dash_t >= 0.0:
@@ -193,12 +185,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = dir * move_speed * (1.3 if frenzy_time > 0.0 else 1.0)  # 狂野西部秀：移速 +30%
 		move_and_slide()
-		if _shove != Vector2.ZERO:
-			position += _shove * delta
-			_shove *= exp(-8.0 * delta)
-			if _shove.length() < 5.0:
-				_shove = Vector2.ZERO
-		position = MapLayer.push_out(Game.clamp_to_map(position, RADIUS), RADIUS)
+		position = RoomCollision.push_out(Game.clamp_to_map(position, RADIUS), RADIUS)
 
 	_attack_buffer = maxf(0.0, _attack_buffer - delta)
 	if swordsman_weapon:
@@ -217,7 +204,6 @@ func _physics_process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	frenzy_time = maxf(0.0, frenzy_time - delta)
 	shield_time = maxf(0.0, shield_time - delta)
-	supply_guard_time = maxf(0.0, supply_guard_time - delta)
 	immune_time = maxf(0.0, immune_time - delta)
 	_hurt_time = maxf(0.0, _hurt_time - delta)
 	var finished := _attack_time > 0.0 and _attack_time <= delta
@@ -401,7 +387,7 @@ func _stick() -> Vector2:
 ## 闪现：往移动方向快速冲出一段距离（DASH_TIME 秒内先快后慢地滑过去），可以穿过怪物和物件，但出不了地图
 ## 起步时身体拉长、脚下扬起一圈气流，途中留下一串残影，落地时身体回弹
 func try_dash() -> void:
-	if is_dead or _dash_t >= 0.0 or _dash_cooldown > 0.0 or _fear_time > 0.0:
+	if is_dead or _dash_t >= 0.0 or _dash_cooldown > 0.0:
 		return
 	_dash_cooldown = DASH_COOLDOWN
 	weapon_dash(facing, DASH_DISTANCE)
@@ -410,13 +396,13 @@ func try_dash() -> void:
 func weapon_dash(direction: Vector2, distance: float) -> Vector2:
 	_dash_time = DASH_TIME + DASH_INVINCIBLE
 	_dash_from = position
-	_dash_to = MapLayer.push_out(Game.clamp_to_map(position + direction * distance, RADIUS), RADIUS)
+	_dash_to = RoomCollision.push_out(Game.clamp_to_map(position + direction * distance, RADIUS), RADIUS)
 	if not dash_through_obstacles:
 		_dash_to = position
 		var steps := maxi(1, ceili(distance / RADIUS))
 		for i in range(1, steps + 1):
 			var step := Game.clamp_to_map(position + direction * (distance * i / steps), RADIUS)
-			if not MapLayer.push_out(step, RADIUS).is_equal_approx(step):
+			if not RoomCollision.push_out(step, RADIUS).is_equal_approx(step):
 				break
 			_dash_to = step
 	_dash_t = 0.0
@@ -526,13 +512,6 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 	_invincible_time = INVINCIBLE_DURATION
 	if (swordsman_weapon and swordsman_weapon.try_drunken_dodge()) or randf() < dodge_chance:
 		return
-	# 只挡一次普通直接伤害；吞噬等以最大生命为基准的致命判定仍须躲避。
-	if supply_guard_time > 0.0 and amount > 0.0 and amount < max_hp:
-		supply_guard_time = 0.0
-		FxLayer.burst(global_position, Color(0.55, 1.0, 0.65), 12, 140.0, 3.0)
-		Audio.sfx("pickup_xp", -6.0)
-		FxLayer.floating_text(global_position + Vector2(0, -98), tr("守护抵挡"), Color(0.55, 1.0, 0.65))
-		return
 	if ward > 0:  # 誓言护盾挡下这一次
 		ward -= 1
 		FxLayer.burst(global_position, Color(1.0, 0.92, 0.6), 12, 140.0, 3.0)
@@ -549,7 +528,6 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 	shake(4.0, 0.15)
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0.0:
-		supply_guard_time = 0.0
 		is_dead = true
 		died.emit()
 	else:
@@ -600,14 +578,13 @@ func weapon_damage_bonus(bonus: float) -> void:
 			weapon.damage *= 1.0 + bonus
 
 
-## 持续伤害（吸血、冥雾）：不触发受伤后的无敌和闪烁，闪避也躲不掉
+
 func take_dot(amount: float) -> void:
 	if is_dead or shield_time > 0.0 or immune_time > 0.0:
 		return
 	hp = maxf(0.0, hp - amount)
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0.0:
-		supply_guard_time = 0.0
 		is_dead = true
 		Audio.sfx("player_death")
 		died.emit()
@@ -627,26 +604,6 @@ func revive() -> void:
 	Audio.sfx("revive")
 	FxLayer.burst(global_position, Color(1.0, 0.9, 0.5), 50, 320.0, 4.0)
 	Enemy.damage_in_radius(get_tree(), global_position, 260.0, 0.0, 900.0)
-
-
-## 撞飞：velocity 是初速度，闪现中不受影响
-func shove(velocity_push: Vector2) -> void:
-	if is_dead or _dash_t >= 0.0:
-		return
-	_shove = velocity_push
-
-
-## 闪现、护盾、无敌时不会受伤（Boss 的即死、撞飞判定用它决定要不要演出）
-func is_invulnerable() -> bool:
-	return _invincible_time > 0.0 or shield_time > 0.0 or _dash_time > 0.0 or immune_time > 0.0
-
-
-## 恐惧：duration 秒内不受控制地远离 from
-func fear(from: Vector2, duration: float) -> void:
-	if is_dead:
-		return
-	_fear_from = from
-	_fear_time = duration
 
 
 func heal(amount: float) -> void:
@@ -676,13 +633,6 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([tail, side, -side]), Color(0.6, 0.85, 1.0, 0.28 * fade + 0.1))
 		draw_line(tail * 0.6, Vector2.ZERO, Color(0.9, 0.97, 1.0, 0.45 * fade + 0.15), 2.0)
 	var hurt_blink := _invincible_time > 0.0 and int(_invincible_time * 20.0) % 2 == 0
-	if supply_guard_time > 0.0:
-		var alpha := 0.5 if supply_guard_time < 2.0 and int(supply_guard_time * 6.0) % 2 else 1.0
-		draw_texture(SUPPLY_GUARD, Vector2(12, -48), Color(1, 1, 1, alpha))
-		draw_rect(Rect2(16, -14, 24, 2), Color(0.08, 0.15, 0.1, 0.85))
-		draw_rect(Rect2(16, -14, ceilf(24.0 * supply_guard_time / SupplyDB.GUARD_DURATION), 2), Color(0.55, 1.0, 0.65))
-	if _fear_time > 0.0:  # 恐惧时头顶有紫色漩涡
-		draw_arc(Vector2(0, -RADIUS - 10), 7.0, _fear_time * 10.0, _fear_time * 10.0 + 4.5, 12, Color(0.75, 0.45, 1.0), 2.5)
 	if revolver and revolver.reload_progress() >= 0.0:  # 枪手换弹：头顶一圈进度
 		draw_arc(Vector2(0, -RADIUS - 12), 6.0, -PI / 2, -PI / 2 + TAU * revolver.reload_progress(), 16, Revolver.COLOR, 3.0)
 	if _dash_cooldown > 0.0:  # 闪现冷却：脚下一条短进度条

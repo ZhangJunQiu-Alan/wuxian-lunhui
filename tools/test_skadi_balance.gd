@@ -1,4 +1,4 @@
-extends "res://tools/test_vigrid.gd"
+extends "res://tools/room_test_fixture.gd"
 
 var measurements := []
 
@@ -9,11 +9,8 @@ func _run() -> void:
 	if save.path==save.DEFAULT_PATH or _output.is_empty():
 		quit(2)
 		return
-	_boss_db=load("res://scripts/data/boss_db.gd")
 	AudioServer.set_bus_mute(0,true)
 	save.reset()
-	save.cleared_levels.assign(["midgard","helheim"])
-	save.selected_level="vigrid"
 	_begin("winter damage/frost/ice stacking before vs after")
 	for version in ["before","after"]:
 		for cooldown in [1.0,0.1]:
@@ -50,7 +47,7 @@ func _measure(version: String, cd: float, icefield: float) -> void:
 	power.path="skadi_winter"
 	power.awakened=true
 	power.stats={"skadi_chill":4.0,"skadi_volley":6.0,"skadi_icefield":icefield}
-	var enemy=_game.spawn_enemy("dead",Vector2(10,0))
+	var enemy=_game.spawn_enemy("draugr",Vector2(10,0))
 	enemy.speed=0
 	enemy.hp=10000
 	enemy.max_hp=10000

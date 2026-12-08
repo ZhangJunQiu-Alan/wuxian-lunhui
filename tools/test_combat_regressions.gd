@@ -42,7 +42,6 @@ func _spawn(pos: Vector2, radius: float = 12.0) -> Node2D:
 func _clear_enemies() -> void:
 	for enemy in get_nodes_in_group("enemies"):
 		enemy.free()
-	_game._alive_by_type.clear()
 
 
 func _clear_gods() -> void:
@@ -174,18 +173,6 @@ func _test_queries() -> void:
 	var removed = _spawn(Vector2(5000, 5000))
 	_game.despawn_enemy(removed)
 	_check(not _enemy_script.query_radius(Vector2(5000, 5000), 100.0).has(removed), "despawn removed immediately")
-	var boss = load("res://scripts/bosses/boss.gd").new()
-	boss.setup_boss("probe", "probe", "probe", 100, 1.0, 60, 0, 1)
-	boss.target = _player
-	boss.position = Vector2(5000, 0)
-	_game.add_child(boss)
-	_check(_enemy_script.query_radius(boss.position, 0.0).has(boss), "Boss registered")
-	boss.set_untouchable(true)
-	_check(not _enemy_script.query_radius(boss.position, 100.0).has(boss), "burrowing Boss excluded")
-	boss.position.x += 500
-	boss.set_untouchable(false)
-	_check(_enemy_script.query_radius(boss.position, 0.0).has(boss), "surfacing Boss registered at new position")
-	boss.free()
 	var started := Time.get_ticks_usec()
 	for i in 2000:
 		_enemy_script.query_radius(Vector2((i % 40) * 100 - 2000, (i % 37) * 100 - 1800), 60.0)
@@ -272,7 +259,17 @@ func _test_skills() -> void:
 	for child in _game.get_children():
 		if child.get_script() == xp_script:
 			child.queue_free()
-	print("PASS cooldown, immunity, and unique harvest")
+	_clear_gods()
+	_player.add_god("ran")
+	var ran = _player.gods.ran
+	var points: int = _game.reward_points
+	ran._gold(_player.position)
+	_check(_game.reward_points == points + 1, "Andvari gold grants one reward point")
+	var ally = ran.summon_einherjar(5.0, 0.6)
+	await process_frame
+	_check(ally.get_parent() == _game and is_equal_approx(ally.power, 0.6), "summon keeps its room damage multiplier")
+	ally.free()
+	print("PASS cooldown, immunity, harvest, gold and summons")
 
 
 func _test_ultimate_energy() -> void:
@@ -332,129 +329,6 @@ func _test_ultimate_energy() -> void:
 	print("PASS no ultimate recharge during all four ultimates; normal recharge resumes afterward")
 
 
-func _test_skoll_encounter() -> void:
-	_clear_enemies()
-	var position: Vector2 = _player.position
-	_player.position = Vector2.ZERO
-	var boss = load("res://scripts/data/boss_db.gd").create("skoll", 1.0)
-	boss.target = _player
-	boss.spawner = _game.spawn_enemy
-	boss.position = Vector2(300, 0)
-	_game.add_child(boss)
-	await process_frame
-	_check(boss.state == "eclipse_howl" and boss.state_action() == &"howl", "Skoll opens with howl animation")
-	boss.state_time = 0.59
-	boss._update_state(0.0)
-	_check(boss._darkness.target_level == 0.0, "vision remains clear before howl release")
-	boss.state_time = 0.6
-	boss._update_state(0.0)
-	_check(boss._darkness.target_level == 1.0 and get_node_count_in_group("enemies") == 1, "opening howl triggers eclipse without summoning wolves")
-	boss._darkness._process(0.125)
-	_check(boss._darkness._level == 1.0, "howl compresses vision in 0.125 seconds")
-	boss.state_time = 1.2
-	boss._update_state(0.0)
-	_check(boss.state == "stalk" and boss.state_action() == &"move", "opening howl leads to mobile stalking")
-	var side: float = boss._stalk_side
-	var before: Vector2 = boss.position
-	boss._physics_process(0.1)
-	_check(absf(boss.position.y - before.y) > 1.0, "Skoll flanks sideways instead of chasing in a straight line")
-	for i in 50:
-		if boss.state == "stalk":
-			boss._physics_process(1.0 / 60.0)
-	_check(boss.state == "windup", "normal stalk reaches windup within one second")
-	var aim: Vector2 = boss._dash_dir
-	_player.position = Vector2(100, 100)
-	boss._physics_process(0.1)
-	_check(boss._dash_dir == aim, "charge direction remains locked after telegraph starts")
-	boss.change_state("recover")
-	boss._physics_process(0.71)
-	_check(boss.state == "stalk" and boss._stalk_side == -side, "next approach alternates flanking side")
-	var baseline = _game.spawn_enemy("wolf", Vector2(1000, 1000))
-	var health: float = baseline.max_hp
-	var damage: float = baseline.contact_damage
-	var speed: float = baseline.speed
-	boss.hp = boss.max_hp * 0.49
-	boss._update_state(0.0)
-	_check(boss._enraged and boss.state == "howl", "half health triggers summoning howl")
-	var count := get_node_count_in_group("enemies")
-	boss.state_time = 0.6
-	boss._update_state(0.0)
-	_check(get_node_count_in_group("enemies") == count + 10 and boss._howl_timer == 14.0, "half-health howl summons ten wolves with fourteen-second cooldown")
-	for wolf in get_nodes_in_group("enemies"):
-		if wolf.type_id == "wolf" and wolf != baseline:
-			_check(is_equal_approx(wolf.max_hp, health * 1.5) and wolf.hp == wolf.max_hp, "summoned wolf has fifty percent more health")
-			_check(is_equal_approx(wolf.contact_damage, damage * 1.4) and is_equal_approx(wolf.speed, speed * 1.1), "summoned wolf gains damage and speed")
-	boss._update_state(0.0)
-	_check(get_node_count_in_group("enemies") == count + 10, "howl summons once per cast")
-	_check(baseline.max_hp == health and baseline.contact_damage == damage and baseline.speed == speed, "ordinary wolves retain their stats")
-	boss.state_time = 1.2
-	boss._update_state(0.0)
-	for i in 35:
-		if boss.state == "stalk":
-			boss._physics_process(1.0 / 60.0)
-	_check(boss.state == "windup", "enraged stalk reaches windup within 0.6 seconds")
-	boss.spawner = func(_id, _at): return null
-	boss._summon_wolves()
-	_check(boss._howl_timer == 14.0, "summoning safely handles a full enemy budget")
-	var darkness = boss._darkness
-	boss._die()
-	_check(darkness.target_level == 0.0, "Skoll defeat restores vision")
-	darkness._process(1.25)
-	_check(darkness.is_queued_for_deletion(), "restored eclipse cleans itself up")
-	await process_frame
-	_clear_enemies()
-	_player.position = position
-	print("PASS Skoll flanking, howl-triggered eclipse, stronger summons and vision cleanup")
-
-
-func _test_boss_recovery() -> void:
-	var position: Vector2 = _player.position
-	_player.position = Vector2.ZERO
-	for id: String in ["skoll", "hati", "garm", "nidhogg", "hel", "fenrir", "surtr"]:
-		var boss = load("res://scripts/data/boss_db.gd").create(id, 1.0)
-		boss.target = _player
-		boss.spawner = _game.spawn_enemy
-		boss.position = Vector2(300, 0)
-		_game.add_child(boss)
-		await process_frame
-		boss.change_state("recover")
-		var before: Vector2 = boss.position
-		boss._physics_process(0.1)
-		var distance: float = before.distance_to(boss.position)
-		_check(distance > 0.0 and distance <= boss.speed * 0.1, "recovery moves slower than chase: " + id)
-		_check(boss.position.distance_to(_player.position) < before.distance_to(_player.position), "recovery closes distance: " + id)
-		_check(boss.state == "recover" and boss.state_action() == &"move", "recovery keeps skill interval with movement animation: " + id)
-		before = boss.position
-		var time: float = boss.state_time
-		boss._frozen_time = 0.5
-		boss._physics_process(0.1)
-		_check(boss.position == before and boss.state_time == time, "freeze halts recovery movement and timing: " + id)
-		boss._frozen_time = 0.0
-		boss.change_state("windup")
-		boss._physics_process(0.1)
-		_check(boss.position == before, "windup remains stationary: " + id)
-		if id == "garm":
-			boss.change_state("recover")
-			boss._anchor = Vector2.ZERO
-			boss.position = Vector2(boss.CHAIN_RANGE, 0)
-			_player.position = Vector2(1000, 0)
-			boss._physics_process(0.1)
-			_check(boss.position.length() <= boss.CHAIN_RANGE + 0.001, "Garm recovery respects chain range")
-			_player.position = Vector2.ZERO
-		if id in ["nidhogg", "fenrir"]:
-			boss.change_state("stagger")
-			before = boss.position
-			boss._physics_process(0.1)
-			_check(boss.position == before, "stagger remains a stationary punish window: " + id)
-		if id == "skoll":
-			boss._darkness.queue_free()
-		boss.free()
-		_clear_enemies()
-		await process_frame
-	_player.position = position
-	print("PASS mobile Boss recovery, movement animations, freeze, windups, stagger and chain limits")
-
-
 func _test_static() -> void:
 	_player.add_god("thor")
 	var thor = _player.gods.thor
@@ -496,57 +370,6 @@ func _test_static() -> void:
 	print("PASS static-field damage equivalence")
 
 
-func _test_spawn_budget() -> void:
-	for i in 349:
-		_spawn(Vector2(i % 25, i / 25))
-	_game.level_data = _game.level_data.duplicate(true)
-	_game.level_data.events = [{"time": 0.0, "type": "ring", "enemy": "wolf", "count": 60, "text": "test"}]
-	_game._update_events()
-	_check(get_node_count_in_group("enemies") == 350, "ring respects remaining budget")
-	_check(_game.spawn_enemy("draugr", Vector2.ZERO) == null, "regular spawn blocked at capacity")
-	_game.elapsed = 40.0
-	_game._update_elites({"weights": {"draugr": 1}})
-	_check(get_node_count_in_group("enemies") == 350, "elite blocked without null access")
-	_game.spawn_enemy.call_deferred("nail_golem_small", Vector2.ZERO)
-	await process_frame
-	_check(get_node_count_in_group("enemies") == 350, "deferred split blocked at capacity")
-	var boss = load("res://scripts/data/boss_db.gd").create("garm", 1.0)
-	boss.target = _player
-	boss.spawner = _game.spawn_enemy
-	_game.add_child(boss)
-	_check(boss._stakes.size() == 4, "Garm keeps all required stakes at capacity")
-	_clear_enemies()
-	print("PASS regular, event, elite, split and Boss spawning")
-
-
-func _test_ending() -> void:
-	_game._defeated_bosses.assign(["skoll", "hati"])
-	var boss = load("res://scripts/data/boss_db.gd").create("hrym", 1.0)
-	boss.target = _player
-	_game.add_child(boss)
-	_game.queue_reward("")
-	_check(_game.level_up_panel.visible, "reward open before final Boss")
-	_game._on_boss_defeated(boss)
-	_check(not _game.is_running() and paused, "final Boss immediately freezes combat")
-	_check(not _game.level_up_panel.visible and _game._pending_rewards.is_empty(), "ending clears rewards")
-	_game._on_upgrade_chosen({"id": "might", "rarity": 0})
-	_game.pause_menu.close()
-	_game.queue_reward("")
-	_check(paused and _game._pending_rewards.is_empty(), "stale rewards and pause menu cannot resume ending")
-	var before: float = _game.elapsed
-	_game._process(10.0)
-	_check(_game.elapsed == before and _game.spawn_enemy("wolf", Vector2.ZERO) == null, "ending blocks timer and deferred spawns")
-	await create_timer(3.2).timeout
-	var save = root.get_node("Save")
-	_check(_game._run_recorded and save.stats.runs == 1 and save.stats.clears == 1, "victory records once")
-	_game._on_level_cleared()
-	_game._on_abandon_requested()
-	_game._on_player_died()
-	_game._on_upgrade_chosen({"id": "might", "rarity": 0})
-	_check(paused and save.stats.runs == 1 and save.stats.clears == 1, "ended run ignores duplicate and stale callbacks")
-	print("PASS final Boss, queued rewards, pause and duplicate settlement")
-
-
 func _test_other_results() -> void:
 	for kind in ["death", "abandon"]:
 		_game.queue_free()
@@ -574,7 +397,7 @@ func _test_other_results() -> void:
 		_game.pause_menu.close()
 		_check(paused and _game._pending_rewards.is_empty() and not _game.level_up_panel.visible, kind + " cannot resume from stale choice")
 		_check(save.stats.runs == runs + 1 and save.stats.clears == clears, kind + " recorded once without victory")
-	print("PASS death and abandon settlement on Helheim")
+	print("PASS room death and abandon settlement")
 
 
 func _run() -> void:
@@ -601,11 +424,7 @@ func _run() -> void:
 	_test_zone()
 	await _test_skills()
 	await _test_ultimate_energy()
-	await _test_skoll_encounter()
-	await _test_boss_recovery()
 	_test_static()
-	await _test_spawn_budget()
-	await _test_ending()
 	await _test_other_results()
 	_game.queue_free()
 	var audio_script = load("res://scripts/core/audio.gd")

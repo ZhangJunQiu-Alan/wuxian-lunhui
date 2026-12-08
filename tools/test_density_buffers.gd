@@ -1,4 +1,4 @@
-extends "res://tools/test_vigrid.gd"
+extends "res://tools/room_test_fixture.gd"
 
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -7,16 +7,13 @@ func _run() -> void:
 	if save.path==save.DEFAULT_PATH or _output.is_empty():
 		quit(2)
 		return
-	_boss_db=load("res://scripts/data/boss_db.gd")
 	save.reset()
-	save.cleared_levels.assign(["midgard","helheim"])
-	save.selected_level="vigrid"
 	AudioServer.set_bus_mute(0,true)
 	await _new_game()
 	_begin("separation vector equivalence including coincident actors")
 	seed(20261020)
 	for i in 350:
-		var enemy=_game.spawn_enemy("dead",Vector2.ZERO if i<2 else Vector2(randf_range(-250,250),randf_range(-250,250)))
+		var enemy=_game.spawn_enemy("draugr",Vector2.ZERO if i<2 else Vector2(randf_range(-250,250),randf_range(-250,250)))
 		enemy.mass=randf_range(0.5,10.0)
 	var source=load("res://scripts/entities/enemy.gd")
 	source.rebuild_grid(self)

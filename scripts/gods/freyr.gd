@@ -118,7 +118,7 @@ func harvest(at: Vector2, xp: int) -> void:
 
 
 func on_enemy_died(enemy: Enemy) -> void:
-	if path == "freyr_field" and enemy.has_status("harvest") and not enemy is Boss:
+	if path == "freyr_field" and enemy.has_status("harvest"):
 		harvest(enemy.global_position, enemy.xp_value)
 
 

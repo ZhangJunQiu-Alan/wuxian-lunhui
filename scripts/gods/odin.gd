@@ -276,8 +276,6 @@ func _raven_target() -> Enemy:
 
 
 func on_enemy_died(enemy: Enemy) -> void:
-	if enemy is Boss:
-		return
 	if awakened:
 		_kills += 1
 		if _kills % SUMMON_EVERY == 0:

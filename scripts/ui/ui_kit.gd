@@ -238,7 +238,17 @@ static func toggle_button(node: Button, on: bool) -> void:
 
 ## 没有底色的文字按钮（底部的「设置」「返回标题」）
 static func link(text: String, callback: Callable, font_size: int = 14) -> Button:
-	var node := button(text, callback, Vector2.ZERO, font_size)
+	var node := Button.new()
+	node.text = text
+	node.pressed.connect(callback)
+	style_link(node, font_size)
+	return node
+
+
+static func style_link(node: Button, font_size: int = 14) -> void:
+	node.focus_mode = Control.FOCUS_NONE
+	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	node.add_theme_font_size_override("font_size", font_size)
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var empty := StyleBoxEmpty.new()
 		empty.content_margin_left = 6
@@ -246,7 +256,6 @@ static func link(text: String, callback: Callable, font_size: int = 14) -> Butto
 		node.add_theme_stylebox_override(state, empty)
 	node.add_theme_color_override("font_color", DIM)
 	node.add_theme_color_override("font_hover_color", GOLD)
-	return node
 
 
 ## 全屏的半透明黑幕（弹出面板后面）

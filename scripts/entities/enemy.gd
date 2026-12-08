@@ -30,8 +30,6 @@ static var spatial_revision := 0
 static var crit_chance := 0.0  # 通用卡「暴击」：对敌人的所有伤害都有这个几率翻倍，每局开始时清零
 
 var type_id := ""
-var sprite_dir := SPRITE_DIR  # Boss 会改成 bosses 目录
-var sprite_name := ""  # 素材文件名，默认和 type_id 一样
 var display_name := ""
 var behavior := "chase"
 var max_hp := 20.0
@@ -45,17 +43,8 @@ var color := Color.WHITE
 var is_elite := false
 var target: Player
 var gait := "walk"
-var attack_kind := "claw"
-var actions := ACTIONS  # 要找的动作帧条，Boss 有更多动作
-var ghost := false  # 穿过其他敌人、冥河和物件
-var dodge := 0.0
-var split_into := ""
-var split_count := 0
-var slow := 1.0  # 环境减速（冥雾），每帧由环境重新设置
-var _hit_slow := 0.0  # 被攻击附带的减速（太刀·断筋），和环境减速相乘
+var _hit_slow := 0.0  # 被攻击附带的减速（太刀·断筋）
 var _hit_slow_time := 0.0
-var _dodge_cd := 0.0
-var _draining := false  # 吸血光束正连着玩家
 
 # 神明给敌人挂的状态（神印），见 add_status / add_stacks
 var statuses := {}  # 状态 -> 剩余秒数：shock 感电、light 光痕、drown 溺水、chosen 拣选、charm 迷惑、burn 灼烧、gold_net 金网
@@ -71,8 +60,6 @@ var _quiet := false  # 持续伤害不播受击音效
 var shoot_range := 0.0
 var shoot_cooldown := 0.0
 var projectile_damage := 0.0
-var projectile := ""
-var projectile_speed := 0.0
 var _shoot_timer := 0.0
 
 var _flash_time := 0.0
@@ -234,7 +221,7 @@ func burn(dps: float, duration: float) -> void:
 	add_status("burn", duration)
 
 
-## 定身 / 麻痹 / 冻结：不移动、不攻击。精英和 Boss 只受一部分影响
+## 定身 / 麻痹 / 冻结：不移动、不攻击。精英 只受一部分影响
 func stun(duration: float) -> void:
 	_frozen_time = maxf(_frozen_time, duration * control_mult())
 	queue_redraw()
@@ -256,7 +243,7 @@ func add_frost(n: int) -> void:
 		add_status("frozen", FROST_FREEZE_TIME * control_mult())
 
 
-## 迷惑：去咬身边的同伴，不再攻击玩家（Boss 不受影响）
+## 迷惑：去咬身边的同伴，不再攻击玩家
 func charm(duration: float) -> void:
 	add_status("charm", duration)
 
@@ -270,7 +257,7 @@ func take_dot(amount: float) -> void:
 
 ## 移动速度倍率：环境减速 × 攻击附带的减速 / 霜冻（取最强的）
 func move_mult() -> float:
-	return slow * (1.0 - maxf(_hit_slow, minf(0.8, stack_count("frost") * FROST_SLOW)))
+	return (1.0 - maxf(_hit_slow, minf(0.8, stack_count("frost") * FROST_SLOW)))
 
 
 func _tick_statuses(delta: float) -> void:
@@ -303,19 +290,10 @@ func setup(id: String, hp_scale: float, elite: bool = false, damage_scale: float
 	mass = data.get("mass", 1.0)
 	xp_value = data.xp
 	color = data.color
+	gait = data.get("gait", "walk")
 	shoot_range = data.get("shoot_range", 0.0)
 	shoot_cooldown = data.get("shoot_cooldown", 0.0)
 	projectile_damage = data.get("projectile_damage", 0.0) * damage_scale
-	projectile = data.get("projectile", "")
-	projectile_speed = data.get("projectile_speed", 0.0)
-	ghost = data.get("ghost", false)
-	dodge = data.get("dodge", 0.0)
-	split_into = data.get("split", "")
-	split_count = data.get("split_count", 0)
-	sprite_dir = data.get("sprite_dir", sprite_dir)
-	sprite_name = data.get("sprite", id)
-	gait = data.get("gait", "walk")
-	attack_kind = data.get("attack", "claw")
 	_shoot_timer = shoot_cooldown * randf()  # 错开射击时机，避免同时开火
 
 	if elite:
@@ -348,14 +326,14 @@ func _ready() -> void:
 
 	# 素材放在 assets/sprites/enemies/<敌人 id>.png（或 _move.png / _attack.png 帧条）就会自动使用
 	# 精英怪优先使用 <id>_elite 素材，没有就用普通素材
-	var base := sprite_dir + (sprite_name if sprite_name != "" else type_id)
+	var base := SPRITE_DIR + type_id
 	var paths: Array[String] = [base]
 	if is_elite:
 		paths.push_front(base + "_elite")
 	# 每个路径先找动作帧条，再找静态图；精英有自己的静态图时不会借用普通怪的动作
 	var height := radius * 2.6 / (EnemyDB.ELITE_SIZE if is_elite else 1.0)
 	for path in paths:
-		_actions = SpriteVisual.create_actions(path, height, actions)
+		_actions = SpriteVisual.create_actions(path, height, ACTIONS)
 		_sprite = _actions if _actions else SpriteVisual.create(path, height)
 		if _sprite:
 			break
@@ -367,10 +345,9 @@ func _ready() -> void:
 				_sprite.set_meta(key, _sprite.get_meta(key) * EnemyDB.ELITE_VISUAL)
 			_sprite.scale *= EnemyDB.ELITE_VISUAL
 			_sprite.position *= EnemyDB.ELITE_VISUAL
-		if not self is Boss and behavior != "still":
-			_sprite.scale *= SpriteVisual.ACTOR_SCALE
-			_sprite.set_meta("base_scale", _sprite.scale)
-			_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.scale *= SpriteVisual.ACTOR_SCALE
+		_sprite.set_meta("base_scale", _sprite.scale)
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(_sprite)
 
 
@@ -380,7 +357,7 @@ func _physics_process(delta: float) -> void:
 		_squash_time = maxf(0.0, _squash_time - delta)
 		queue_redraw()
 	_tick_statuses(delta)
-	if _dead or not is_instance_valid(target) or behavior == "still":
+	if _dead or not is_instance_valid(target):
 		return
 	if _frozen_time > 0.0:  # 被定住时不移动、不攻击
 		_frozen_time -= delta
@@ -400,19 +377,12 @@ func _physics_process(delta: float) -> void:
 	var dir := to_target / dist if dist > 0.01 else Vector2.ZERO
 
 	var move := dir
-	if not ghost and MapLayer.current:  # 隔着冥河时先走向过河点
-		var next := MapLayer.current.waypoint(global_position, target.global_position)
-		if next != target.global_position:
-			move = global_position.direction_to(next)
 	if behavior == "ranged":
 		move = _ranged_move(dir, dist, delta)
-	elif behavior == "drain":
-		move = _drain_move(dir, dist, delta)
-	_dodge_cd -= delta
 	_hit_slow_time -= delta
 	if _hit_slow_time <= 0.0:
 		_hit_slow = 0.0
-	position += move * speed * move_mult() * delta + _knockback * delta + (Vector2.ZERO if ghost else _separation())
+	position += move * speed * move_mult() * delta + _knockback * delta + _separation()
 	_knockback *= exp(-KNOCKBACK_DECAY * delta)
 	_update_attack(dir, dist, delta)
 	if _sprite:
@@ -484,14 +454,12 @@ func _play_attack_frames() -> void:
 		_actions.play(&"attack")
 
 
-## 攻击动作的位移：先往后缩，再猛地扑出去，然后收回。巨人是慢慢举高再砸回地面
+## 攻击动作的位移：先往后缩，再猛地扑出去，然后收回
 func _attack_offset() -> Vector2:
 	if _attack_t <= 0.0:
 		return Vector2.ZERO
 	var k := 1.0 - _attack_t / ATTACK_TIME  # 0 → 1
 	var dist := radius * 0.5 + 5.0  # 体型越大扑得越远
-	if attack_kind == "slam":
-		return Vector2(0, -dist * k / ATTACK_STRIKE) if k < ATTACK_STRIKE else Vector2.ZERO
 	var reach: float
 	if k < ATTACK_STRIKE:
 		reach = -0.5 * k / ATTACK_STRIKE  # 后撤蓄力
@@ -506,17 +474,7 @@ func _attack_offset() -> Vector2:
 func _strike() -> void:
 	var at := global_position + _attack_dir * (radius + 4.0)
 	var size := radius * 2.0 + 10.0
-	match attack_kind:
-		"bite":
-			FxLayer.mark(at, _attack_dir.angle(), size * 0.7, Color(1.0, 0.9, 0.85), "bite")
-		"slam":
-			var ground := global_position + Vector2(0, radius * 0.6)
-			FxLayer.ring(ground, radius * 2.6)
-			FxLayer.burst(ground, Color(0.75, 0.85, 1.0), 12, 200.0, 4.0)
-			if is_instance_valid(target) and target.global_position.distance_to(global_position) < radius * 3.0:
-				target.shake(3.0 if not is_elite else 5.0, 0.12)
-		_:
-			FxLayer.mark(at, _attack_dir.angle() + 0.9, size, Color(1.0, 0.35, 0.3), "claw")
+	FxLayer.mark(at, _attack_dir.angle() + 0.9, size, Color(1.0, 0.35, 0.3), "claw")
 
 
 ## 远程敌人：太远就靠近，进入射程后停下定时射击（不会后退，近战角色可以追上去砍）
@@ -532,35 +490,14 @@ func _ranged_move(dir: Vector2, dist: float, delta: float) -> Vector2:
 		if _shoot_timer <= 0.0:
 			_shoot_timer = shoot_cooldown
 			_casting = false
-			var shot := EnemyProjectile.spawn(get_parent(), global_position, dir, projectile_damage)
-			if projectile != "":
-				shot.texture = load("res://assets/sprites/effects/%s.png" % projectile) if ResourceLoader.exists("res://assets/sprites/effects/%s.png" % projectile) else null
-				shot.tint = color.lightened(0.3)
-			if projectile_speed > 0.0:
-				shot.speed = projectile_speed
-			Audio.sfx("ice_shot" if projectile == "" else "arrow_shot", -4.0)
+			EnemyProjectile.spawn(get_parent(), global_position, dir, projectile_damage)
+			Audio.sfx("ice_shot", -4.0)
 			FxLayer.burst(global_position + dir * radius, color.lightened(0.4), 6, 120.0, 3.0)
 	if _casting or was_casting:
 		queue_redraw()
 	if dist > shoot_range * 0.9:
 		return dir
 	return Vector2.ZERO
-
-
-## 吸血：进入射程后停下，光束连着玩家持续掉血，自己回血
-func _drain_move(dir: Vector2, dist: float, delta: float) -> Vector2:
-	var was := _draining
-	_draining = dist <= shoot_range and not Stonehenge.shields(get_tree(), target.global_position)  # 巨石阵挡住吸血
-	if _draining:
-		target.take_dot(projectile_damage * delta)
-		hp = minf(max_hp, hp + projectile_damage * delta)
-	if _draining != was:
-		queue_redraw()
-		if _draining:
-			_play_attack_frames()
-	if _draining:
-		queue_redraw()
-	return Vector2.ZERO if dist <= shoot_range * 0.8 else dir
 
 
 ## 推挤：和周围重叠的敌人互相推开，越重的越不容易被推动
@@ -624,12 +561,6 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, crit: bool = 
 		if not crit and crit_chance > 0.0 and randf() < crit_chance:
 			amount *= 2.0
 			crit = true
-	if dodge > 0.0 and amount > 0.0 and _dodge_cd <= 0.0 and randf() < dodge:  # 黑暗精灵：侧身闪开
-		_dodge_cd = EnemyDB.DODGE_COOLDOWN
-		var side := Vector2.from_angle(randf() * TAU) if not is_instance_valid(target) else (target.global_position - global_position).orthogonal().normalized()
-		position += side * (40.0 if randf() < 0.5 else -40.0)
-		FxLayer.floating_text(global_position + Vector2(0, -radius - 4), tr("闪避"), color.lightened(0.4))
-		return
 	var dealt := minf(amount, maxf(hp, 0.0))
 	hp -= amount
 	if amount > 0.0 and SetEffects.active:
@@ -662,19 +593,8 @@ func _die() -> void:
 	if not FxLayer.death(global_position, color, is_elite):
 		FxLayer.burst(global_position, color, 30 if is_elite else 8, 220.0 if is_elite else 150.0)
 	Audio.sfx("big_death" if is_elite or radius >= 20.0 else "enemy_death", -2.0)
-	if is_elite:
+	if is_elite and is_instance_valid(target):
 		target.shake(6.0, 0.2)
-	if split_into != "":  # 指甲傀儡：碎成几只小傀儡
-		Audio.sfx("golem_split", -2.0)
-		var game := get_tree().current_scene
-		for i in split_count * (2 if is_elite else 1):
-			var pos := position + Vector2.from_angle(TAU * i / split_count) * radius
-			game.spawn_enemy.call_deferred(split_into, pos)
-	var remains := SpriteVisual.create(sprite_dir + type_id + "_broken", radius * 2.6) if behavior == "still" else null  # 锁桩、锚链：打断后留下残骸
-	if remains:
-		remains.position += position
-		remains.z_index = -1
-		get_parent().call_deferred("add_child", remains)
 	get_tree().call_group("god_powers", "on_enemy_died", self)
 	killed.emit(self)
 	queue_free()
@@ -693,31 +613,15 @@ func _draw() -> void:
 		draw_circle(orb, 3.0 + 7.0 * k, Color(color.lightened(0.3), 0.25 + 0.3 * k))
 		draw_circle(orb, 1.5 + 3.0 * k, Color(1, 1, 1, 0.6 + 0.4 * k))
 		tint = tint.lerp(Color(1.5, 1.7, 2.0), 0.5 * k)  # 身体也跟着变亮
-	if _draining and is_instance_valid(target):  # 吸血光束：从玩家身上抽出一道波动的光
-		var to := target.global_position - global_position
-		var points := PackedVector2Array()
-		for i in 9:
-			var k := i / 8.0
-			points.append(to * k + to.orthogonal().normalized() * sin(k * PI * 3.0 + _anim_t * 12.0) * 4.0 * sin(k * PI))
-		draw_polyline(points, Color(color.lightened(0.3), 0.6), 3.0)
-		draw_polyline(points, Color(0.7, 1.0, 0.85, 0.8), 1.0)
 	if _sprite:
 		SpriteVisual.draw_shadow(self, radius, Color(1.0, 0.8, 0.3, 0.7) if is_elite else Color(0, 0, 0, 0.35))  # 精英怪是金色影子
 		_sprite.modulate = tint
-		return
-	if behavior == "still":  # 没有素材的冰块：一块六边形的冰
-		var points := PackedVector2Array()
-		for i in 6:
-			points.append(Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * radius * pop * Vector2(1.0, 1.25))
-		draw_colored_polygon(points, (color * tint).lerp(Color.WHITE, hit_flash()))
-		points.append(points[0])
-		draw_polyline(points, Color(0.9, 0.97, 1.0, 0.8), 2.0)
 		return
 	if is_elite:
 		draw_circle(Vector2.ZERO, radius * pop + 4.0, Color(1.0, 0.8, 0.3, 0.9))  # 精英怪带金边
 
 	draw_circle(Vector2.ZERO, radius * pop, (color * tint).lerp(Color.WHITE, hit_flash()))
-	if behavior == "ranged" or behavior == "drain":
+	if behavior == "ranged":
 		draw_circle(Vector2.ZERO, radius * 0.45, Color(1, 1, 1, 0.8))  # 远程敌人中间有个亮核
 
 

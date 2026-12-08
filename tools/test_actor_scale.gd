@@ -3,7 +3,7 @@ extends SceneTree
 var checks := 0
 var failures := []
 var rows := []
-var output := ""
+var output := "user://test_actor_scale.json"
 var game
 var actor_script
 var visual
@@ -47,12 +47,12 @@ func verify(actor, old_sprite, factor, label):
 	rows.append({"actor": label, "scale": [sprite.scale.x, sprite.scale.y], "before": [old_sprite.scale.x, old_sprite.scale.y], "factor": factor, "pivot": [base_pos.x, base_pos.y]})
 
 func old_enemy_sprite(node):
-	var base = node.sprite_dir + (node.sprite_name if node.sprite_name != "" else node.type_id)
+	var base = node.SPRITE_DIR + node.type_id
 	var paths = [base + "_elite", base] if node.is_elite else [base]
 	var height = node.radius * 2.6 / (enemies.ELITE_SIZE if node.is_elite else 1.0)
 	var sprite
 	for path in paths:
-		sprite = visual.create_actions(path, height, node.actions)
+		sprite = visual.create_actions(path, height, node.ACTIONS)
 		if sprite == null: sprite = visual.create(path, height)
 		if sprite: break
 	if sprite and node.is_elite:
@@ -109,10 +109,10 @@ func run():
 		player.free()
 	for id in enemies.ALL:
 		for elite in [false, true]:
-			var enemy = game.spawn_enemy(id, Vector2(100, 100), elite, true)
+			var enemy = game.spawn_enemy(id, Vector2(100, 100), elite)
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
 			var old_sprite = old_enemy_sprite(enemy)
-			var expected_factor = 1.0 if enemy.behavior == "still" else 1.1
+			var expected_factor = 1.1
 			verify(enemy, old_sprite, expected_factor, id + ("_elite" if elite else ""))
 			var data = enemies.ALL[id]
 			check(enemy.radius == data.radius * (enemies.ELITE_SIZE if elite else 1.0), "enemy hitbox unchanged " + id)
@@ -121,22 +121,6 @@ func run():
 				if child is CollisionShape2D: check(is_equal_approx(child.shape.radius, enemy.radius), "collision shape unchanged " + id)
 			if old_sprite: old_sprite.free()
 			enemy.free()
-	# Bosses also inherit Enemy but have their own visual and geometry contracts.
-	var boss_db = load("res://scripts/data/boss_db.gd")
-	var ids = ["skoll", "hati", "hrym", "garm", "nidhogg", "hel"]
-	if load("res://scripts/data/level_db.gd").is_built("vigrid"): ids += ["jormungandr", "fenrir", "surtr"]
-	for id in ids:
-		var boss = boss_db.create(id, 1.0)
-		boss.target = game.player
-		boss.spawner = game.spawn_enemy
-		game.add_child(boss)
-		boss.process_mode = Node.PROCESS_MODE_DISABLED
-		var old_sprite = old_enemy_sprite(boss)
-		check(boss._sprite != null and old_sprite != null, "Boss art exists " + id)
-		if old_sprite:
-			check(boss._sprite.scale.is_equal_approx(old_sprite.scale), "Boss scale unchanged " + id)
-			old_sprite.free()
-		boss.free()
 	await process_frame
 	game.free()
 	await process_frame

@@ -1,7 +1,7 @@
 class_name GearDB
 ## 装备数据：10 套套装防具，每套 4 件（头盔、胸甲、护腿、鞋子），穿齐 4 件触发套装效果
 ## 文字照抄 docs/装备系统_已确认.md，要改先改那份文档。套装效果的代码在 scripts/gear/set_effects.gd
-##   level        在哪一关掉落（LevelDB 的关卡 id）
+##   level        掉落章节 id
 ##   effect/rule  套装效果的名字和规则（规则是给玩家核对数值用的白话）
 ##   lore         套装文案；effect_text 是游戏里显示的效果文案
 ##   pieces       部位 -> {name, icon 图标文件名（assets/sprites/items/armor/<icon>.png）, desc}
