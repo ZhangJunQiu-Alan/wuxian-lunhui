@@ -1,6 +1,6 @@
 # 文档入口
 
-游戏名「诸界余烬」，Godot 4 / GDScript，Mac 开发、导出 Windows，目标上 Steam。斜俯视动作肉鸽，房间制（2026-11-19 起，替代原来的割草玩法）：一局连续打完北欧篇三关，每关 15 个房间。代码里还保留着旧的割草玩法，逐步替换。
+游戏名「诸界余烬」，Godot 4 / GDScript，Mac 开发、导出 Windows，目标上 Steam。斜俯视动作肉鸽，房间制（2026-11-19 起，替代原来的割草玩法）：一局连续打完北欧篇三关，每关 15 个房间。当前可玩内容是第一间战斗房「冻石庭院」。旧玩法代码保存在 Git 标签 `legacy-survivors`。
 
 | 想看什么 | 文档 |
 | --- | --- |
@@ -22,17 +22,15 @@
 
 ```text
 project.godot          项目配置
-scenes/                标题、主神空间（hub）、战斗（main）
+scenes/                标题、主神空间、章节 CG、冻石庭院
 scripts/core/          存档 save_data.gd、设置 settings.gd、音频 audio.gd
-scripts/game.gd        战斗总控：刷怪、计时、结算
-scripts/data/          数据表：角色、神明、升级卡、敌人、关卡、第三关数值
+scripts/game.gd        战斗共用逻辑：玩家、敌人、成长选择、装备掉落与结算存档
+scripts/data/          数据表：角色、神明、升级卡、房间敌人、章节名称、图鉴和装备
 scripts/entities/      玩家、敌人、拾取物
 scripts/weapons/       四个角色的基础武器
 scripts/gods/          八神神术、质变、觉醒
 scripts/ultimates/     四个大招
-scripts/bosses/        Boss（boss.gd 是基类）
-scripts/world/         三关地图（旧玩法）、第三关战场事件
-scripts/roguelite/     房间制：冻石庭院
+scripts/roguelite/     庭院遭遇、房间碰撞、3D 角色与场景
 scripts/effects/       特效
 scripts/ui/            界面
 locale/text.csv        翻译表：第一列是中文原文
@@ -49,4 +47,4 @@ godot --headless --path . --log-file /dev/null --script tools/test_combat_regres
 python3 tools/check_translations.py
 ```
 
-其他专项测试在 `tools/test_*.gd`，用法相同。
+`tools/test_room_run_flow.gd` 从标题进入主神空间，验证首次章节 CG、庭院战斗、宝箱、结算写档和再次出发。`tools/test_fimbulwinter_courtyard.gd` 单独验证房间内的移动、碰撞、招式、出口和重开。`tools/test_room_parse_audit.gd` 逐一加载脚本与场景，检查删除旧类后留下的解析错误。其余 `tools/test_*.gd` 覆盖武器、装备、神术和界面。各脚本使用上例的相同参数，逐个执行，每次结束后用 `pgrep -x Godot` 检查残留进程。项目导入检查使用 `godot --headless --path . --log-file /dev/null --import`。

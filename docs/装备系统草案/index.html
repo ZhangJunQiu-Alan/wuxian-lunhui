@@ -33,7 +33,7 @@
   <div class="wrap">
     <img class="hero-logo" src="img/logo.png" alt="诸界余烬">
     <h1>装备系统草案 v4：让每一次击杀都可能有惊喜</h1>
-    <p class="lede">现在一局里小怪只掉经验，Boss 宝箱和升级是同一套选卡，局外只有一种货币。按团队意见重写：小怪掉金币和强化素材，精英和 Boss 掉装备（本职业武器或本关套装防具），Boss 神器单独判定；装备在局内、局外都能换；词头和词缀都有好有坏；按 M 能在地图上看到地上的掉落。</p>
+    <p class="lede">这份草案基于已归档的割草版本（Git 标签 <code>legacy-survivors</code>）。当前冻石庭院在清房后提供装备宝箱。草案提出的掉落方案如下：小怪掉金币和强化素材，精英和 Boss 掉装备（本职业武器或本关套装防具），Boss 神器单独判定；装备在局内、局外都能换；词头和词缀都有好有坏；按 M 能在地图上看到地上的掉落。</p>
     <p class="thesis">选卡负责这一局怎么打，装备负责下一局为什么还要打。</p>
     <div class="tiles">
       <div class="tile"><div class="num">40 把</div><div class="lbl">四个职业各 10 把专属武器，每把改变攻击方式、特效和外观；枪手永远不会捡到剑</div></div>
@@ -96,7 +96,7 @@
     <div class="sec-head">
       <span class="eyebrow">01 · 诊断</span>
       <h2>为什么刷起来无聊</h2>
-      <p class="muted">下面四条都来自当前代码，描述的是现状。问题出在奖励的形状上：频繁，但每次都一样；有终点，但终点来得太快。</p>
+      <p class="muted">以下四条记录草案编写时的割草版本。问题出在奖励的形状上：频繁，但每次都一样；有终点，但终点来得太快。</p>
     </div>
     <div class="grid g2">
       <div class="card">
@@ -643,7 +643,7 @@
     <div class="sec-head">
       <span class="eyebrow">10 · 接入路线</span>
       <h2>六步接入，武器层可以先做</h2>
-      <p class="muted">每一步都能单独试玩验证。接入点都是仓库里已有的函数和数据表，新系统沿用 SupplyDB、MetaDB 的常量字典写法。规模用 S / M / L 粗估，不代表具体工期。</p>
+      <p class="muted">每一步都能单独试玩验证。接入点和估时以草案编写时的代码为基准。规模用 S / M / L 粗估，不代表具体工期。</p>
     </div>
     <div class="grid">
       <div class="card phase"><span class="tag">P0 · S</span><div><h3>补给、金币、幸运（可以马上做）</h3>
@@ -752,7 +752,7 @@
     <div class="sec-head">
       <span class="eyebrow">12 · 来源</span>
       <h2>参考资料</h2>
-      <p class="muted small">较新的游戏机制查了攻略站、wiki 和官方补丁说明，部分页面年份较早，具体数值以游戏当前版本为准。热血传奇、流放之路、怪物猎人、雨中冒险 2、无主之地、原神的机制属于常见资料，未逐条引用。本游戏的数据全部来自当前仓库代码和 docs/ 文档。</p>
+      <p class="muted small">较新的游戏机制查了攻略站、wiki 和官方补丁说明，部分页面年份较早，具体数值以游戏当前版本为准。热血传奇、流放之路、怪物猎人、雨中冒险 2、无主之地、原神的机制属于常见资料，未逐条引用。模拟器数据来自草案编写时的仓库代码和设计文档。</p>
     </div>
     <ol class="sources small">
       <li><a href="https://terraria.wiki.gg/wiki/Modifiers">Modifiers · Terraria Wiki</a></li>
