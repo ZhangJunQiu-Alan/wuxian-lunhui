@@ -17,6 +17,19 @@ function makeMedia(asset) {
     video.preload = "metadata";
     video.setAttribute("aria-label", asset.title);
     figure.append(video);
+  } else if (asset.model) {
+    figure.classList.add("wide");
+    const viewer = document.createElement("model-viewer");
+    viewer.src = asset.model;
+    viewer.setAttribute("camera-controls", "");
+    viewer.setAttribute("auto-rotate", "");
+    viewer.setAttribute("shadow-intensity", "0.6");
+    viewer.setAttribute("exposure", "1.1");
+    viewer.setAttribute("alt", asset.title);
+    viewer.style.width = "100%";
+    viewer.style.height = "560px";
+    viewer.style.background = "#eef0f3";
+    figure.append(viewer);
   } else if (asset.page) {
     const link = document.createElement("a");
     link.href = asset.page;
