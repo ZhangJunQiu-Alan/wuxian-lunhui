@@ -1,0 +1,31 @@
+04:24:57 | INFO: Data are loaded, start creating Blender stuff
+04:24:57 | INFO: Blender create Mesh node meshes[0]
+04:25:08 | INFO: glTF import finished in 10.84s
+/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/工具/摆件.py:151: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if m.use_nodes:
+00:14.767  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/_素体_1_前.png'
+00:18.314  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/_素体_2_左侧.png'
+04:25:19 | INFO: Data are loaded, start creating Blender stuff
+04:25:19 | INFO: Blender create Mesh node meshes[0]
+04:25:35 | INFO: glTF import finished in 16.46s
+00:41.911  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/1_前_渲染.png'
+00:44.315  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/_1_前_a.png'
+00:53.340  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/2_左侧_渲染.png'
+00:54.525  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/_2_左侧_a.png'
+01:09.013  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/3_右侧_渲染.png'
+01:11.244  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/_3_右侧_a.png'
+01:21.405  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/4_后_渲染.png'
+01:24.130  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/对比_身_外衣/_4_后_a.png'
+01:33.033  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/_侧_素体.png'
+01:35.243  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/_侧_件.png'
+01:41.438  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/1_前.png'
+01:44.421  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/2_左侧.png'
+01:47.476  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/3_右侧.png'
+01:50.266  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/4_后.png'
+01:52.691  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/斜前方.png'
+01:55.918  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/斜后方.png'
+01:58.777  render           | Saved: '/Users/zhangjunqiu/Desktop/无限恐怖/assets/source/characters/swordsman_v2/03_初始建模/检查/外衣_候选1/穿戴/游戏镜头.png'
+STATS {"套": "外衣_候选1", "件": {"身_外衣": {"文件": "身_外衣_候选1.glb", "三角面": 4893922, "各轴比例": {"x": 1.1236, "y": 1.3025, "z": 1.1476}, "缩放": 1.1356, "各轴比例差(%)": 15.9, "对比": {"1_前": {"IoU": 0.959, "最佳平移后IoU": 0.961, "残余平移px": [0, 2]}, "2_左侧": {"IoU": 0.801, "最佳平移后IoU": 0.808, "残余平移px": [8, -12]}, "3_右侧": {"IoU": 0.786, "最佳平移后IoU": 0.832, "残余平移px": [-14, -6]}, "4_后": {"IoU": 0.774, "最佳平移后IoU": 0.813, "残余平移px": [-2, -18]}}, "前后贴合": {"加厚": 1.0, "平移mm": 14.5, "侧面露出素体像素": {"调整前": 12592, "调整后": 12102}}}}, "素体对齐": {"缩放(相对第02步)": 0.99, "含发髻总高m": 1.97, "1_前": {"去发髻IoU(1/4分辨率)": 0.949, "平移px": 0}, "2_左侧": {"去发髻IoU(1/4分辨率)": 0.913, "平移px": -48}}}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit
