@@ -57,7 +57,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path != "/api/review":
             self.send_error(404)
             return
-        if self.headers.get("Origin") != url or self.headers.get_content_type() != "application/json":
+        if self.headers.get("Origin") not in (url, f"http://localhost:{args.port}") or self.headers.get_content_type() != "application/json":
             self.send_error(403)
             return
         try:

@@ -3,15 +3,20 @@
 脖子后面毛领顶面突然断开，往下是一道约 7 cm 的断崖和一条约 3 cm 深的沟，贴图是深色，从后上方看像个洞。
 做法：从上往下打一张 2 mm 网格的高度图，逐列（沿 x）找断崖，把断崖前 12 mm 到沟后沿之间的表面
 压成一个斜坡；斜坡上原来深色的三角面，UV 改投到贴图里一块毛皮上。只动这一块，坐标、朝向不变。
-用法: Blender -b --factory-startup --python 补后领.py -- <输入glb> <输出glb>"""
+用法: Blender -b --factory-startup --python 补后领.py -- <输入glb> <输出glb> [--只改形状] [--起伏 <米>]
+--起伏：斜坡中间往上拱（沿坡 sin 形，左右两端收），再加几毫米的随机高低，看起来像一团毛而不是一个光滑的坑。
+（第 04 步给重拓扑的低面数版用 --只改形状：UV 不动，颜色从补好的高面数版烘焙过来；输入输出可以是 .fbx/.blend，保留四边面。）"""
 import bpy, sys, numpy as np, mathutils
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
 
-src, dst = sys.argv[sys.argv.index('--') + 1:][:2]
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '04_精修/工具')); from 模型文件 import import_any, save_any
+_a = sys.argv[sys.argv.index('--') + 1:]; src, dst = _a[:2]; SHAPE_ONLY = '--只改形状' in _a
+BUMP = float(_a[_a.index('--起伏') + 1]) if '--起伏' in _a else 0.0
 for ob in list(bpy.data.objects):
     bpy.data.objects.remove(ob)
-bpy.ops.import_scene.gltf(filepath=src)
+import_any(src)
 ms = [ob for ob in bpy.context.scene.objects if ob.type == 'MESH']
 assert len(ms) == 1, len(ms)
 o = ms[0]; me = o.data
@@ -30,7 +35,7 @@ for j, y in enumerate(ys):
             H[j, i] = loc.z; HF[j, i] = idx; HL[j, i] = loc
 
 # 逐列找断崖
-T = np.full(H.shape, np.nan); FUR = np.zeros(H.shape, bool)
+T = np.full(H.shape, np.nan); FUR = np.zeros(H.shape, bool); SS = np.zeros(H.shape)
 jmin, jmax = np.searchsorted(ys, 0.0), np.searchsorted(ys, 0.14)
 for i in range(len(xs)):
     if abs(xs[i]) > 0.1:
@@ -56,7 +61,7 @@ for i in range(len(xs)):
     ja = max(bj - 6, start)
     za, zb = col[ja], col[k]
     for jj in range(ja, k + 1):
-        T[jj, i] = za + (zb - za) * (ys[jj] - ys[ja]) / (ys[k] - ys[ja])
+        T[jj, i] = za + (zb - za) * (ys[jj] - ys[ja]) / (ys[k] - ys[ja]); SS[jj, i] = (ys[jj] - ys[ja]) / (ys[k] - ys[ja])
         FUR[jj, i] = jj > bj - 2
 R = ~np.isnan(T)
 # 沿 x 平滑，避免相邻列斜坡错位
@@ -71,6 +76,7 @@ print('COLS', int(R.any(0).sum()), 'CELLS', int(R.sum()), 'x', xs[R.any(0)].min(
 
 # 移动顶点
 moved = np.zeros(len(V), bool); fur_v = np.zeros(len(V), bool)
+xr = xs[R.any(0)]; rng = np.random.default_rng(7)
 gi = np.rint((V[:, 0] - xs[0]) / st).astype(int); gj = np.rint((V[:, 1] - ys[0]) / st).astype(int)
 inside = (gi >= 0) & (gi < len(xs)) & (gj >= 0) & (gj < len(ys))
 deepest = []
@@ -81,9 +87,20 @@ for vi in np.nonzero(inside)[0]:
     t = T[j, i]; z = V[vi, 2]
     if t - 0.085 < z < t + 0.05:
         deepest.append(t - z)
+        if BUMP:
+            wx = max(0.0, np.sin(np.pi * (xs[i] - xr.min()) / max(xr.max() - xr.min(), 1e-6))) ** 0.5
+            t += BUMP * np.sin(np.pi * SS[j, i]) * wx
+            if SHAPE_ONLY:          # 低面数版再加几毫米随机高低（高面数版只是烘焙的颜色来源，不加）
+                t += float(np.clip(rng.normal(0, 0.003), -0.006, 0.006)) * wx
         me.vertices[vi].co.z = t
         moved[vi] = True; fur_v[vi] = FUR[j, i]
 print('MOVED', int(moved.sum()), 'max lift', round(max(deepest), 3), 'max drop', round(-min(deepest), 3))
+
+if SHAPE_ONLY:
+    me.update()
+    save_any(dst, image_format='JPEG')
+    print('DONE', dst, '(只改形状)')
+    sys.exit(0)
 
 # 从毛领顶面取一块毛皮贴图，做成单独的平铺材质
 mat = o.material_slots[0].material

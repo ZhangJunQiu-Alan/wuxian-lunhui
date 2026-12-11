@@ -7,6 +7,7 @@ json:
   set        这一套的名字（出图文件夹名）
   pieces     [{"name": "身_外衣", "glb": 路径, "inputs": 输入图文件夹(可省)}, ...]
   out        输出目录
+  fixed      可省：第 03 步的 摆放.json，按里面的变换摆件，不做头像贴合和前后套合（第 04 步低面数版用）
   export     可省：{"dir": 目录, "base": 素体三角面, "件名": 三角面, ...}；导出每件和整套的减面预览 GLB（贴图 1024），给验收网页用
 做法：
   1. 素体按第 02 步归一化（总高 1.99 m，脚底 z=0），再按正面、左侧剪影和素体四视图的最佳平移，对齐到比例模板坐标。
@@ -18,7 +19,7 @@ json:
 import bpy, bmesh, sys, json, math
 from pathlib import Path
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 A = json.loads(sys.argv[sys.argv.index('--') + 1])
 S3 = Path(__file__).resolve().parents[1]
@@ -142,6 +143,18 @@ if A.get('no_base'):
     base = bpy.data.objects.new('base', None); sc.collection.objects.link(base); base_meshes = []
 else:
     base, base_meshes = import_glb(A['base'], 'base')
+if not A.get('no_base') and A.get('base_root'):
+    # 第 04 步：素体改过姿势（手臂），剪影变了，不再重新对齐，直接用第 03 步的变换
+    base.matrix_world = Matrix(json.load(open(A['base_root'], encoding='utf-8'))['base']['root']); bpy.context.view_layer.update()
+    if A.get('base_tex'):
+        img = bpy.data.images.load(A['base_tex'])
+        for m in bpy.data.materials:
+            if m.use_nodes:
+                for n in m.node_tree.nodes:
+                    if n.type == 'TEX_IMAGE' and n.image and any(l.to_socket.name == 'Base Color' for l in n.outputs['Color'].links):
+                        n.image = img
+    stats['素体对齐'] = {'沿用': A['base_root']}
+elif not A.get('no_base'):
     mn, mx = world_bbox(base_meshes)
     s = 1.99 / (mx.z - mn.z); c = (mn + mx) / 2
     base.scale = (s, s, s); base.location = (-c.x * s, -c.y * s, -mn.z * s)
@@ -185,6 +198,7 @@ else:
 
 # ---------- 2. 摆件 ----------
 pieces = []
+FIXED = json.load(open(A['fixed'], encoding='utf-8')) if A.get('fixed') else None
 for pc in A['pieces']:
     root, meshes = import_glb(pc['glb'], pc['name'])
     mn, mx = world_bbox(meshes)
@@ -198,6 +212,8 @@ for pc in A['pieces']:
     cur = (mn + mx) / 2
     tgt = Vector(((t['x'][0] + t['x'][1]) / 2, (t['y'][0] + t['y'][1]) / 2, (t['z'][0] + t['z'][1]) / 2))
     root.location += tgt - cur; bpy.context.view_layer.update()
+    if FIXED:   # 第 04 步：按第 03 步存下的变换摆（低面数版和高面数版坐标一样），后面的头像贴合、前后套合都跳过
+        root.matrix_world = Matrix(FIXED[pc['name']]['root']); bpy.context.view_layer.update()
     pieces.append((pc, root, meshes))
     stats['件'][pc['name']] = {'文件': Path(pc['glb']).name, '三角面': tri_count(meshes),
                                '各轴比例': {a: round(v, 4) for a, v in r.items()}, '缩放': round(k, 4),
@@ -257,8 +273,7 @@ def best_overlap(a, b):
 
 head = [x for x in pieces if x[0]['name'] == '头_头发']
 NECK_CUT = 1.52
-if head and base_meshes:
-    from mathutils import Matrix
+if head and base_meshes and not FIXED:
     pc, root, meshes = head[0]
     bmn, bmx = world_bbox(meshes)
     C = Vector(((bmn.x + bmx.x) / 2, (bmn.y + bmx.y) / 2, bmn.z + 0.2))   # 头像下巴到头顶之间
@@ -328,7 +343,7 @@ def y_slices(P, zlo, zhi, xw, step=0.02):
 FIT = [('腿_袴', [], 0.75, 0.15), ('身_外衣', ['腿_袴'], 0.60, 0.12)]   # 件、除素体外还要包住的件、切片下限 z、xw
 FRONT_FROM = {'身_外衣': 1.05}
 by_name = {pc['name']: (pc, root, meshes) for pc, root, meshes in pieces}
-if base_meshes:
+if base_meshes and not FIXED:
     BP = world_pts(base_meshes)
     for name, also, zlo, xw in FIT:
         if name not in by_name: continue
@@ -355,6 +370,11 @@ if base_meshes:
         root.location.y += cy - (mn.y + mx.y) / 2 + dy; bpy.context.view_layer.update()
         stats['件'][name]['前后套合'] = {'加厚': round(sy, 3), '平移mm': round(dy * 1000, 1), '切片数': len(ks),
                                          '前后都包住里层的切片比例': {'调整前': round(float(c0), 2), '调整后': round(float(covered(sy, dy)), 2)}}
+
+# 摆放结果存下来：第 04 步把重拓扑后的版本按同样的变换摆回去（各件导入时根节点是单位矩阵）
+json.dump({'base': {'glb': A.get('base'), 'root': [list(r) for r in base.matrix_world]},
+           **{pc['name']: {'glb': pc['glb'], 'root': [list(r) for r in root.matrix_world]} for pc, root, _ in pieces}},
+          open(OUT / '摆放.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 # ---------- 4. 穿戴 ----------
 def cut_base(pred):
@@ -422,7 +442,7 @@ if base_meshes and CLOTH:
             kill = [bm.verts[i] for i in np.where(kill_m)[0]]; n_arm += len(kill)
             bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(o.data); bm.free()
         n_del += n_arm
-    stats['素体隐藏顶点'] = {'删掉': int(n_del), '共': int(len(BP))}
+    stats['素体隐藏顶点'] = {'删掉': int(n_del), '共': int(len(world_pts(base_meshes))) + int(n_del)}
 if '头_头发' in names:
     cut_base(lambda p: p.z > NECK_CUT)
 if '脚_绑腿草鞋' in names:
