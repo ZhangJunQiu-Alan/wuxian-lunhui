@@ -1,0 +1,180 @@
+{
+  "说明": "第 05 步着色方案。颜色都是线性空间的乘数（不是 sRGB），Blender 和 Godot 读同一份。key_dir 是 Godot 世界坐标里指向主光的方向（庭院太阳 rotation_degrees (-27,-36,0) 的 basis.z），Blender 里换成 (x, -z, y)。depth_bias：墨线壳沿视线往后推多少（模型本身的米），盖住网格小褶皱里露出来的壳背面。 方案里写了 key_dir 的（C_版画_侧光）不跟太阳，用自己的方向：从画面左边、稍微偏上照过来，只用来对照「光的方向」。 定稿（用户 2026-12-11 验收选的）：B 冷调的配色 + 侧光，软边 0.04（侧光下脸上的分界更平滑）。",
+  "key_dir": [
+    -0.5237,
+    0.454,
+    0.7208
+  ],
+  "方案": {
+    "A_艳调": {
+      "saturation": 1.0,
+      "paper_tint": [
+        0.98,
+        0.955,
+        0.9
+      ],
+      "light_color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "shade_color": [
+        0.58,
+        0.62,
+        0.86
+      ],
+      "threshold": 0.0,
+      "softness": 0.02,
+      "wood": 0.04,
+      "mottle": 0.05,
+      "grain": 0.03,
+      "exposure": 1.0,
+      "ink_color": [
+        0.07,
+        0.06,
+        0.08
+      ],
+      "ink_tint": 0.25,
+      "width_px": 1.0,
+      "depth_bias": 0.02
+    },
+    "B_冷调": {
+      "saturation": 0.6,
+      "paper_tint": [
+        0.86,
+        0.91,
+        1.0
+      ],
+      "light_color": [
+        1.0,
+        0.97,
+        0.93
+      ],
+      "shade_color": [
+        0.44,
+        0.5,
+        0.7
+      ],
+      "threshold": 0.0,
+      "softness": 0.02,
+      "wood": 0.04,
+      "mottle": 0.05,
+      "grain": 0.03,
+      "exposure": 0.95,
+      "ink_color": [
+        0.06,
+        0.07,
+        0.1
+      ],
+      "ink_tint": 0.3,
+      "width_px": 1.0,
+      "depth_bias": 0.02
+    },
+    "C_版画": {
+      "saturation": 0.9,
+      "paper_tint": [
+        0.96,
+        0.93,
+        0.86
+      ],
+      "light_color": [
+        1.0,
+        0.98,
+        0.94
+      ],
+      "shade_color": [
+        0.4,
+        0.45,
+        0.76
+      ],
+      "threshold": 0.15,
+      "softness": 0.04,
+      "wood": 0.1,
+      "mottle": 0.1,
+      "grain": 0.04,
+      "exposure": 1.0,
+      "ink_color": [
+        0.05,
+        0.04,
+        0.06
+      ],
+      "ink_tint": 0.15,
+      "width_px": 1.25,
+      "depth_bias": 0.02
+    },
+    "C_版画_侧光": {
+      "saturation": 0.9,
+      "paper_tint": [
+        0.96,
+        0.93,
+        0.86
+      ],
+      "light_color": [
+        1.0,
+        0.98,
+        0.94
+      ],
+      "shade_color": [
+        0.4,
+        0.45,
+        0.76
+      ],
+      "threshold": 0.15,
+      "softness": 0.04,
+      "wood": 0.1,
+      "mottle": 0.1,
+      "grain": 0.04,
+      "exposure": 1.0,
+      "ink_color": [
+        0.05,
+        0.04,
+        0.06
+      ],
+      "ink_tint": 0.15,
+      "width_px": 1.25,
+      "depth_bias": 0.02,
+      "key_dir": [
+        -0.6785,
+        0.6607,
+        -0.3211
+      ]
+    },
+    "定稿": {
+      "saturation": 0.6,
+      "paper_tint": [
+        0.86,
+        0.91,
+        1.0
+      ],
+      "light_color": [
+        1.0,
+        0.97,
+        0.93
+      ],
+      "shade_color": [
+        0.44,
+        0.5,
+        0.7
+      ],
+      "threshold": 0.0,
+      "softness": 0.04,
+      "wood": 0.04,
+      "mottle": 0.05,
+      "grain": 0.03,
+      "exposure": 0.95,
+      "ink_color": [
+        0.06,
+        0.07,
+        0.1
+      ],
+      "ink_tint": 0.3,
+      "width_px": 1.0,
+      "depth_bias": 0.02,
+      "key_dir": [
+        -0.6785,
+        0.6607,
+        -0.3211
+      ]
+    }
+  }
+}
